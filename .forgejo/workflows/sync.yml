@@ -28,4 +28,6 @@ jobs:
           apk add --no-cache git bash curl jq
 
       - name: Sync the monorepo view
+        env:
+          SYNC_AUDIENCE: u:1:d7d86dc6-5ffc-4aff-81c3-f30de47eb94f
         run: ./sync.sh

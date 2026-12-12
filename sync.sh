@@ -23,10 +23,9 @@
 #   PUSH_REPO       target slug owner/repo     (default: parsed from origin)
 #   REQUIRED_INFRA  files that must exist before a commit is made
 #                   (default "README.md sync.sh .forgejo/workflows/sync.yml")
-#   SYNC_AUDIENCE   audience of the Forgejo Authorized Integration used when
-#                   running in Actions with enable-openid-connect
-#   FORGEJO_TOKEN   API token with repo write, for runs outside Actions; falls
-#                   back to the PAT file in the repository root.
+#   SYNC_AUDIENCE   audience of the Forgejo Authorized Integration (required)
+#
+# Runs only in Forgejo Actions, with enable-openid-connect set in the workflow.
 
 set -euo pipefail
 
@@ -35,29 +34,21 @@ SYNC_ORGS="${SYNC_ORGS:-actions containers packages osimage}"
 SYNC_BRANCH="${SYNC_BRANCH:-master}"
 REQUIRED_INFRA="${REQUIRED_INFRA:-README.md sync.sh .forgejo/workflows/sync.yml}"
 
-SYNC_AUDIENCE="${SYNC_AUDIENCE:-u:1:d7d86dc6-5ffc-4aff-81c3-f30de47eb94f}"
+: "${SYNC_AUDIENCE:?is not set}"
+: "${ACTIONS_ID_TOKEN_REQUEST_URL:?is not set; the workflow needs enable-openid-connect}"
+: "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?is not set; the workflow needs enable-openid-connect}"
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
-	# Takes precedence over FORGEJO_TOKEN, which the runner sets to the
-	# repository-scoped automatic token.
-	case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-	FORGEJO_TOKEN="$(curl -fsS --retry 3 -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-		"$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$SYNC_AUDIENCE" | jq -r '.value // empty')"
-	if [ -z "$FORGEJO_TOKEN" ]; then
-		echo "error: ID token request returned no token" >&2
-		exit 2
-	fi
-	echo "::add-mask::$FORGEJO_TOKEN"
-elif [ -z "${FORGEJO_TOKEN:-}" ] && [ -f "$REPO_ROOT/PAT" ]; then
-	FORGEJO_TOKEN="$(tr -d '[:space:]' <"$REPO_ROOT/PAT")"
-fi
-if [ -z "${FORGEJO_TOKEN:-}" ]; then
-	echo "error: FORGEJO_TOKEN is not set and no PAT file was found in $REPO_ROOT" >&2
+case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+TOKEN="$(curl -fsS --retry 3 -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+	"$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$SYNC_AUDIENCE" | jq -r '.value // empty')" || TOKEN=
+if [ -z "$TOKEN" ]; then
+	echo "error: ID token request failed" >&2
 	exit 2
 fi
+echo "::add-mask::$TOKEN"
 export GIT_TERMINAL_PROMPT=0
 
 if [ -z "${PUSH_REPO:-}" ]; then
@@ -74,10 +65,21 @@ if [ -z "${PUSH_REPO:-}" ]; then
 fi
 
 API="$FORGEJO_URL/api/v1"
-user_json="$(curl -fsS -H "authorization: token $FORGEJO_TOKEN" "$API/user")"
+
+api_get() {
+	# The response body carries the reason an ID token was rejected.
+	local body
+	if ! body="$(curl -sS --fail-with-body -H "authorization: bearer $TOKEN" "$API/$1")"; then
+		echo "error: GET $1 failed: $body" >&2
+		return 1
+	fi
+	printf '%s\n' "$body"
+}
+
+user_json="$(api_get user)"
 AUTH_USER="$(jq -r .login <<<"$user_json")"
 AUTH_EMAIL="$(jq -r .email <<<"$user_json")"
-AUTHED_BASE="https://${AUTH_USER}:${FORGEJO_TOKEN}@${FORGEJO_URL#https://}"
+AUTHED_BASE="https://${AUTH_USER}:${TOKEN}@${FORGEJO_URL#https://}"
 
 # Commit identity for CI environments with no configured user.
 if [ -z "$(git config user.name || true)" ]; then
@@ -97,7 +99,7 @@ echo "Enumerating repositories in: $SYNC_ORGS" >&2
 for org in $SYNC_ORGS; do
 	page=1
 	while :; do
-		resp="$(curl -fsS -H "authorization: token $FORGEJO_TOKEN" "$API/orgs/$org/repos?limit=50&page=$page")"
+		resp="$(api_get "orgs/$org/repos?limit=50&page=$page")"
 		count="$(jq 'length' <<<"$resp")"
 		[ "$count" -eq 0 ] && break
 		jq -r '.[] | [.full_name, .name, .default_branch, .clone_url, (.empty|tostring), (.archived|tostring)] | @tsv' \
@@ -122,7 +124,7 @@ fetch_repos() {
 	local _full name branch clone_url org url sha
 	while IFS=$'\t' read -r _full name branch clone_url _empty _archived; do
 		org="${_full%%/*}"
-		url="${clone_url/https:\/\//https:\/\/${AUTH_USER}:${FORGEJO_TOKEN}@}"
+		url="${clone_url/https:\/\//https:\/\/${AUTH_USER}:${TOKEN}@}"
 		git fetch -q --no-tags --depth 1 "$url" "$branch"
 		sha="$(git rev-parse -q --verify FETCH_HEAD)"
 		printf '%s\t%s\t%s\n' "$org" "$name" "$sha" >>"$shas"
