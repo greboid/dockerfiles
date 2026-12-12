@@ -23,8 +23,10 @@
 #   PUSH_REPO       target slug owner/repo     (default: parsed from origin)
 #   REQUIRED_INFRA  files that must exist before a commit is made
 #                   (default "README.md sync.sh .forgejo/workflows/sync.yml")
-#   FORGEJO_TOKEN   API token with repo write; falls back to the PAT file
-#                   in the repository root.
+#   SYNC_AUDIENCE   audience of the Forgejo Authorized Integration used when
+#                   running in Actions with enable-openid-connect
+#   FORGEJO_TOKEN   API token with repo write, for runs outside Actions; falls
+#                   back to the PAT file in the repository root.
 
 set -euo pipefail
 
@@ -33,10 +35,23 @@ SYNC_ORGS="${SYNC_ORGS:-actions containers packages osimage}"
 SYNC_BRANCH="${SYNC_BRANCH:-master}"
 REQUIRED_INFRA="${REQUIRED_INFRA:-README.md sync.sh .forgejo/workflows/sync.yml}"
 
+SYNC_AUDIENCE="${SYNC_AUDIENCE:-u:1:d7d86dc6-5ffc-4aff-81c3-f30de47eb94f}"
+
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-if [ -z "${FORGEJO_TOKEN:-}" ] && [ -f "$REPO_ROOT/PAT" ]; then
+if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+	# Takes precedence over FORGEJO_TOKEN, which the runner sets to the
+	# repository-scoped automatic token.
+	case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+	FORGEJO_TOKEN="$(curl -fsS --retry 3 -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+		"$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$SYNC_AUDIENCE" | jq -r '.value // empty')"
+	if [ -z "$FORGEJO_TOKEN" ]; then
+		echo "error: ID token request returned no token" >&2
+		exit 2
+	fi
+	echo "::add-mask::$FORGEJO_TOKEN"
+elif [ -z "${FORGEJO_TOKEN:-}" ] && [ -f "$REPO_ROOT/PAT" ]; then
 	FORGEJO_TOKEN="$(tr -d '[:space:]' <"$REPO_ROOT/PAT")"
 fi
 if [ -z "${FORGEJO_TOKEN:-}" ]; then

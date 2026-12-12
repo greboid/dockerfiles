@@ -9,6 +9,8 @@ on:
     - cron: '0 1 * * *'
   workflow_dispatch:
 
+enable-openid-connect: true
+
 concurrency:
   group: sync
   cancel-in-progress: false
@@ -26,6 +28,4 @@ jobs:
           apk add --no-cache git bash curl jq
 
       - name: Sync the monorepo view
-        env:
-          FORGEJO_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: ./sync.sh
