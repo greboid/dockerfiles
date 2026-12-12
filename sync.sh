@@ -23,9 +23,9 @@
 #   PUSH_REPO       target slug owner/repo     (default: parsed from origin)
 #   REQUIRED_INFRA  files that must exist before a commit is made
 #                   (default "README.md sync.sh .forgejo/workflows/sync.yml")
-#   SYNC_AUDIENCE   audience of the Forgejo Authorized Integration (required)
+#   SYNC_TOKEN      Forgejo Authorized Integration ID token (required)
 #
-# Runs only in Forgejo Actions, with enable-openid-connect set in the workflow.
+# Runs in Forgejo Actions; the workflow gets SYNC_TOKEN from oidc-token.
 # The commit identity comes from the GIT_AUTHOR_* and GIT_COMMITTER_* variables.
 
 set -euo pipefail
@@ -35,21 +35,11 @@ SYNC_ORGS="${SYNC_ORGS:-actions containers packages osimage}"
 SYNC_BRANCH="${SYNC_BRANCH:-master}"
 REQUIRED_INFRA="${REQUIRED_INFRA:-README.md sync.sh .forgejo/workflows/sync.yml}"
 
-: "${SYNC_AUDIENCE:?is not set}"
-: "${ACTIONS_ID_TOKEN_REQUEST_URL:?is not set; the workflow needs enable-openid-connect}"
-: "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?is not set; the workflow needs enable-openid-connect}"
+: "${SYNC_TOKEN:?is not set}"
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-TOKEN="$(curl -fsS --retry 3 -H "authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-	"$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$SYNC_AUDIENCE" | jq -r '.value // empty')" || TOKEN=
-if [ -z "$TOKEN" ]; then
-	echo "error: ID token request failed" >&2
-	exit 2
-fi
-echo "::add-mask::$TOKEN"
 export GIT_TERMINAL_PROMPT=0
 
 if [ -z "${PUSH_REPO:-}" ]; then
@@ -70,7 +60,7 @@ API="$FORGEJO_URL/api/v1"
 api_get() {
 	# The response body carries the reason an ID token was rejected.
 	local body
-	if ! body="$(curl -sS --fail-with-body -H "authorization: bearer $TOKEN" "$API/$1")"; then
+	if ! body="$(curl -sS --fail-with-body -H "authorization: bearer $SYNC_TOKEN" "$API/$1")"; then
 		echo "error: GET $1 failed: $body" >&2
 		return 1
 	fi
@@ -78,7 +68,7 @@ api_get() {
 }
 
 # Forgejo ignores the username when the password is an ID token.
-AUTHED_BASE="https://oidc:${TOKEN}@${FORGEJO_URL#https://}"
+AUTHED_BASE="https://oidc:${SYNC_TOKEN}@${FORGEJO_URL#https://}"
 
 tmp="$(mktemp -d)"
 entries="$tmp/entries.tsv" # full_name, name, branch, clone_url, empty, archived
@@ -115,7 +105,7 @@ fetch_repos() {
 	local _full name branch clone_url org url sha
 	while IFS=$'\t' read -r _full name branch clone_url _empty _archived; do
 		org="${_full%%/*}"
-		url="${clone_url/https:\/\//https:\/\/oidc:${TOKEN}@}"
+		url="${clone_url/https:\/\//https:\/\/oidc:${SYNC_TOKEN}@}"
 		git fetch -q --no-tags --depth 1 "$url" "$branch"
 		sha="$(git rev-parse -q --verify FETCH_HEAD)"
 		printf '%s\t%s\t%s\n' "$org" "$name" "$sha" >>"$shas"

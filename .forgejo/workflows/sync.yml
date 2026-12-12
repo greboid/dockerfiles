@@ -27,9 +27,15 @@ jobs:
           set -eu
           apk add --no-cache git bash curl jq
 
+      - name: Get sync token
+        id: auth
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: u:1:d7d86dc6-5ffc-4aff-81c3-f30de47eb94f
+
       - name: Sync the monorepo view
         env:
-          SYNC_AUDIENCE: u:1:d7d86dc6-5ffc-4aff-81c3-f30de47eb94f
+          SYNC_TOKEN: ${{ steps.auth.outputs.token }}
           GIT_AUTHOR_NAME: Repo Sync
           GIT_AUTHOR_EMAIL: noreply@g5d.uk
           GIT_COMMITTER_NAME: Repo Sync
