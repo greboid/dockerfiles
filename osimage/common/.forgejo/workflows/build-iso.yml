@@ -16,11 +16,13 @@ on:
 concurrency:
   group: build-iso-${{ github.repository }}
 
+enable-openid-connect: true
+
 jobs:
   iso:
     runs-on: alpine
     env:
-      ORG_REPO: https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      ORG_REPO: https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       OSIMAGE_INSTALLER_REF: ${{ inputs.installer-ref }}
     steps:
       - name: Checkout caller repo
@@ -61,9 +63,15 @@ jobs:
           cd dist
           sha256sum installer.iso > installer.iso.sha256
 
+      - name: Get packages token
+        id: auth
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
       - name: Publish the ISO as a generic package
         env:
-          RELEASE_PACKAGE_TOKEN: ${{ secrets.RELEASE_PACKAGE_TOKEN }}
+          JWT: ${{ steps.auth.outputs.token }}
           ISO_VERSION: ${{ inputs.version }}
         id: publish
         run: |
@@ -73,7 +81,7 @@ jobs:
           version="${ISO_VERSION:-$(date -u +%Y.%m.%d)}"
           put() {
             curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-              --user "greboid:$RELEASE_PACKAGE_TOKEN" \
+              -H "Authorization: Bearer $JWT" \
               --upload-file "$1" "$api/$2/$3"
           }
           date_version=$version
@@ -95,7 +103,7 @@ jobs:
           done
           put dist/installer.iso.sha256 "$version" "installer-$version.iso.sha256" >/dev/null
           code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-            --user "greboid:$RELEASE_PACKAGE_TOKEN" -X DELETE \
+            -H "Authorization: Bearer $JWT" -X DELETE \
             "$api/latest") || code=000
           case "$code" in
             200|201|204|404) ;;
@@ -108,13 +116,13 @@ jobs:
 
       - name: Verify round trip
         env:
-          RELEASE_PACKAGE_TOKEN: ${{ secrets.RELEASE_PACKAGE_TOKEN }}
+          JWT: ${{ steps.auth.outputs.token }}
           ISO_VERSION: ${{ steps.publish.outputs.version }}
         run: |
           set -eu
           owner="${GITHUB_REPOSITORY%%/*}"
           version="${ISO_VERSION:?version missing from the publish step}"
-          curl -fsSL --retry 3 --user "greboid:$RELEASE_PACKAGE_TOKEN" \
+          curl -fsSL --retry 3 -H "Authorization: Bearer $JWT" \
             -o /tmp/roundtrip.iso \
             "https://git.mouse-lake.ts.net/api/packages/$owner/generic/installer-iso/$version/installer-$version.iso"
           test "$(sha256sum /tmp/roundtrip.iso | cut -d' ' -f1)" \

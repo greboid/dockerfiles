@@ -18,7 +18,7 @@ for tool in ukify systemd-repart apk curl; do
     command -v "$tool" >/dev/null || { echo "$tool not found" >&2; exit 1; }
 done
 
-ORG_REPO="${ORG_REPO:-https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main}"
+ORG_REPO="${ORG_REPO:-https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main}"
 kver=$(ls "$rootfs/usr/lib/modules")
 case "$kver" in
     '' | *[[:space:]]*) echo "expected exactly one kernel in $rootfs/usr/lib/modules" >&2; exit 1 ;;

@@ -25,11 +25,13 @@ on:
 concurrency:
   group: apko-image-${{ github.repository }}-${{ inputs.name }}
 
+enable-openid-connect: true
+
 jobs:
   build:
     runs-on: alpine
     env:
-      ORG_REPO: https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      ORG_REPO: https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       IMAGE_DEF: ${{ inputs.image-def }}
       IMAGE_NAME: ${{ inputs.name }}
       SEAL_UKI: ${{ inputs.seal-uki }}
@@ -78,23 +80,27 @@ jobs:
             common/build-installer-image.sh "$IMAGE_DEF" "$IMAGE_NAME"
           fi
 
+      - name: Login to the Forgejo container registry
+        if: inputs.publish-ref != ''
+        uses: actions/toolkit/docker-login@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
       - name: Publish
         if: inputs.publish-ref != ''
         env:
           PUBLISH_REF: ${{ inputs.publish-ref }}
-          RELEASE_PACKAGE_TOKEN: ${{ secrets.RELEASE_PACKAGE_TOKEN }}
         run: |
           set -eu
           version_tag="$(date -u +%Y.%m.%d)"
-          creds="greboid:$RELEASE_PACKAGE_TOKEN"
           # The sealed layout already holds compressed blobs; a docker-archive would be recompressed.
           if [ "$SEAL_UKI" = "true" ]; then
             src="oci:dist/${IMAGE_NAME}.oci:latest"
           else
             src="docker-archive:dist/${IMAGE_NAME}.tar"
           fi
-          skopeo copy --all --format oci --dest-creds "$creds" \
+          skopeo copy --all --format oci \
             "$src" "docker://${PUBLISH_REF}:${version_tag}"
-          skopeo copy --all --format oci --dest-creds "$creds" \
+          skopeo copy --all --format oci \
             "$src" "docker://${PUBLISH_REF}:latest"
           echo "published ${PUBLISH_REF}:${version_tag} (+ latest)"

@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   iso:
+    enable-openid-connect: true
     uses: osimage/common/.forgejo/workflows/build-iso.yml@master
     with:
       installer-ref: ${{ inputs.installer-ref }}
