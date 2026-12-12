@@ -1,0 +1,18 @@
+name: oidc-token
+description: Fetch an OIDC ID token for a Forgejo Authorized Integration as a masked output, for API and package registry calls the other actions do not cover (requires Forgejo v16+ and enable-openid-connect set to true in the workflow)
+inputs:
+  audience:
+    description: Audience of the Forgejo Authorized Integration (required)
+    required: true
+  debug:
+    description: Enable debug logging
+    default: 'false'
+outputs:
+  token:
+    description: The ID token; send it as a Bearer token
+runs:
+  using: docker
+  image: docker://git.mouse-lake.ts.net/containers/actions-oidc-token:latest
+  args:
+    - -audience=${{ inputs.audience }}
+    - -debug=${{ inputs.debug }}

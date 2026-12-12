@@ -1,6 +1,6 @@
 package:
   name: actions
-  version: 0.1.3
+  version: 0.1.4
   epoch: 0
   description: Forgejo Actions toolkit binaries (one subpackage per action)
   target-architecture:
@@ -97,6 +97,11 @@ pipeline:
     with:
       packages: ./node-setup/cmd
       output: action-node-setup
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./oidc-token/cmd
+      output: action-oidc-token
       static: "true"
   - uses: go/build
     with:
@@ -526,6 +531,37 @@ subpackages:
             cd "$(mktemp -d)"
             env -i PATH="$PATH" HOME=/tmp /usr/bin/action-node-setup >/tmp/out.log 2>&1 </dev/null && exit 1
             grep -qF "node-version, node-version-file, a .nvmrc or a package.json is required" /tmp/out.log
+  - name: action-oidc-token
+    description: Forgejo action binary to fetch an ID token for a Forgejo Authorized Integration
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-oidc-token" "${{targets.subpkgdir}}/usr/bin/action-oidc-token"
+          rm "${{targets.destdir}}/usr/bin/action-oidc-token"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-oidc-token"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-oidc-token
+            files: /usr/share/licenses/action-oidc-token/LICENSE /usr/share/licenses/action-oidc-token/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-oidc-token >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "audience input is required" /tmp/out.log
   - name: action-package-latest
     description: Forgejo action binary to look up the latest Forgejo package version
     dependencies:

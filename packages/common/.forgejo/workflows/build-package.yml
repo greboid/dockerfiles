@@ -8,8 +8,6 @@ enable-openid-connect: true
 jobs:
   build:
     runs-on: alpine
-    env:
-      AUDIENCE: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
     steps:
       - name: Checkout package repo
         uses: actions/toolkit/git-checkout@master
@@ -106,25 +104,22 @@ jobs:
             --repository-append "$PWD/dist" \
             --keyring-append "$ORG_KEY"
 
+      - name: Get packages token
+        id: auth
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
       - name: Publish package
+        env:
+          JWT: ${{ steps.auth.outputs.token }}
         run: |
           set -eu
-          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
-          id_token() {
-            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
-              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
-            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
-            echo "::add-mask::$t"
-            jwt=$t
-          }
-          id_token
           for apk in dist/x86_64/*.apk; do
             name=$(basename "$apk")
             echo "deleting previous: $name"
             code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-              -H "Authorization: Bearer $jwt" \
+              -H "Authorization: Bearer $JWT" \
               -X DELETE "$ORG_REPO/x86_64/$name") || code=000
             case "$code" in
               200|201|204|404) ;;
@@ -132,32 +127,23 @@ jobs:
             esac
             echo "publishing: $apk"
             curl -fsS --retry 3 \
-              -H "Authorization: Bearer $jwt" \
+              -H "Authorization: Bearer $JWT" \
               -F "file=@$apk" \
               -X PUT \
               "$ORG_REPO"
           done
 
       - name: Link packages to this repo
+        env:
+          JWT: ${{ steps.auth.outputs.token }}
         run: |
           set -eu
-          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
-          id_token() {
-            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
-              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
-            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
-            echo "::add-mask::$t"
-            jwt=$t
-          }
-          id_token
           owner="${GITHUB_REPOSITORY%%/*}"
           repo="${GITHUB_REPOSITORY#*/}"
           for apk in dist/x86_64/*.apk; do
             name=$(basename "$apk" | rev | cut -d- -f3- | rev)
             code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-              -H "Authorization: Bearer $jwt" \
+              -H "Authorization: Bearer $JWT" \
               -X POST "$GITHUB_SERVER_URL/api/v1/packages/$owner/alpine/$name/-/link/$repo")
             case "$code" in
               201|400) ;;

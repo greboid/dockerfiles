@@ -16,7 +16,7 @@ SERVER=${SERVER:-https://git.mouse-lake.ts.net}
 REGISTRY=${SERVER#*://}
 APKO=${APKO:-apko}
 
-ACTIONS='git-checkout go-setup node-setup apko-changelog docker-login docker-build docker-push go-build go-test go-vet go-lint git-commit git-try-push release package-latest'
+ACTIONS='git-checkout go-setup node-setup apko-changelog docker-login docker-build docker-push go-build go-test go-vet go-lint git-commit git-try-push release package-latest oidc-token'
 
 case ${1:-} in
 -h | --help)

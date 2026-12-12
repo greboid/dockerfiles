@@ -19,6 +19,7 @@ Actions for [Forgejo Runner](https://forgejo.org/docs/latest/user/actions/). Eac
 | [`docker-login`](docker-login/)         | Log in to a container registry                                |
 | [`docker-build`](docker-build/)         | Build a container image                                       |
 | [`docker-push`](docker-push/)           | Build and push a container image                              |
+| [`oidc-token`](oidc-token/)             | Fetch an ID token for an Authorized Integration               |
 | [`package-latest`](package-latest/)     | Find the latest and next version of a registry package        |
 | [`apko-changelog`](apko-changelog/)     | Changelog message from two apko lock files                    |
 

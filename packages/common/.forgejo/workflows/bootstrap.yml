@@ -46,25 +46,25 @@ jobs:
           echo "ORG_REPO=${GITHUB_SERVER_URL%/}/api/packages/packages/alpine/v$release/main" >> "$GITHUB_ENV"
           echo "seeding Alpine $release (publish: $PUBLISH)"
 
+      - name: Get clone token
+        id: clone-auth
+        # Only needed if the anonymous clone fails.
+        continue-on-error: true
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: ${{ env.AUDIENCE }}
+
       - name: Install build prerequisites
+        env:
+          JWT: ${{ steps.clone-auth.outputs.token }}
         run: |
           set -eu
           apk add --no-cache go bubblewrap openssl jq
           melange version
           export GOTOOLCHAIN=auto
-          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
-          id_token() {
-            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
-              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
-            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
-            echo "::add-mask::$t"
-            jwt=$t
-          }
           git clone --depth 1 "$GITHUB_SERVER_URL/private/depbot.git" depbot-src 2>/dev/null \
-            || { id_token && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-                 GIT_CONFIG_VALUE_0="Authorization: Bearer $jwt" \
+            || { GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
+                 GIT_CONFIG_VALUE_0="Authorization: Bearer $JWT" \
                  git clone --depth 1 "$GITHUB_SERVER_URL/private/depbot.git" depbot-src; }
           (cd depbot-src && go build -o /usr/local/bin/depbot ./cmd/depbot)
           depbot version
@@ -169,25 +169,23 @@ jobs:
           done 3< plan.tsv
           ls dist/x86_64/
 
+      - name: Get packages token
+        id: publish-auth
+        if: ${{ env.SKIP != 'true' && env.PUBLISH == 'true' }}
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: ${{ env.AUDIENCE }}
+
       - name: Publish the packages
         if: ${{ env.SKIP != 'true' && env.PUBLISH == 'true' }}
+        env:
+          JWT: ${{ steps.publish-auth.outputs.token }}
         run: |
           set -eu
-          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
-          id_token() {
-            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
-            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
-              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
-            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
-            echo "::add-mask::$t"
-            jwt=$t
-          }
-          id_token
           for apk in dist/x86_64/*.apk; do
             echo "publishing: $apk"
             curl -fsS --retry 3 \
-              -H "Authorization: Bearer $jwt" \
+              -H "Authorization: Bearer $JWT" \
               -F "file=@$apk" \
               -X PUT \
               "$ORG_REPO"
