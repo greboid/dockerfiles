@@ -1,48 +1,144 @@
 name: bootstrap
 
+# Seeds an Alpine release's registry with what release migrations cannot bring
+# themselves: depbot plans the recipes from every packages repo, then each is
+# migrated, built and tested in order. Called from packages/alpine-release,
+# whose release.yaml names the release; a dispatch names it directly.
 on:
+  workflow_call:
+    inputs:
+      publish:
+        description: Publish the packages; false only builds and tests them
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      release:
+        description: Alpine release to seed, e.g. 3.25
+        required: true
+        type: string
+
+enable-openid-connect: true
 
 env:
-  ORG_REPO: https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
-  DAG: ca-certificates-bundle os-release go melange apko
+  AUDIENCE: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+  PUBLISH: ${{ github.event_name == 'workflow_dispatch' || inputs.publish }}
 
 jobs:
   bootstrap:
     runs-on: alpine
     steps:
-      - name: Checkout common
+      - name: Checkout
         uses: actions/toolkit/git-checkout@master
+
+      - name: Resolve release
+        env:
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          set -eu
+          release=$INPUT_RELEASE
+          if [ -z "$release" ]; then
+            release=$(sed -n 's/^alpine-release:[[:space:]]*["'"'"']\{0,1\}\([0-9.]*\)["'"'"']\{0,1\}[[:space:]]*$/\1/p' release.yaml)
+          fi
+          printf '%s\n' "$release" | grep -qxE '[0-9]+\.[0-9]+' \
+            || { echo "release must look like 3.25, got: $release" >&2; exit 1; }
+          echo "RELEASE=$release" >> "$GITHUB_ENV"
+          echo "ORG_REPO=${GITHUB_SERVER_URL%/}/api/packages/packages/alpine/v$release/main" >> "$GITHUB_ENV"
+          echo "seeding Alpine $release (publish: $PUBLISH)"
 
       - name: Install build prerequisites
         run: |
-          apk add --no-cache go bubblewrap openssl
-          export GOTOOLCHAIN=auto
-          go install chainguard.dev/melange@latest
-          install -Dm755 "$(go env GOPATH)/bin/melange" /usr/local/bin/melange
+          set -eu
+          apk add --no-cache go bubblewrap openssl jq
           melange version
+          export GOTOOLCHAIN=auto
+          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
+          id_token() {
+            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
+              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
+            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
+            echo "::add-mask::$t"
+            jwt=$t
+          }
+          git clone --depth 1 "$GITHUB_SERVER_URL/private/depbot.git" depbot-src 2>/dev/null \
+            || { id_token && GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
+                 GIT_CONFIG_VALUE_0="Authorization: Bearer $jwt" \
+                 git clone --depth 1 "$GITHUB_SERVER_URL/private/depbot.git" depbot-src; }
+          (cd depbot-src && go build -o /usr/local/bin/depbot ./cmd/depbot)
+          depbot version
+
+      - name: Plan the seed
+        run: |
+          set -eu
+          mkdir -p src
+          page=1
+          while :; do
+            names=$(curl -fsS --retry 3 "$GITHUB_SERVER_URL/api/v1/orgs/packages/repos?limit=50&page=$page" \
+              | jq -r '.[] | select((.archived or .empty) | not) | .name')
+            [ -n "$names" ] || break
+            printf '%s\n' $names >> repos.txt
+            page=$((page + 1))
+          done
+          xargs -P 8 -I{} git clone -q --depth 1 "$GITHUB_SERVER_URL/packages/{}.git" "src/{}" < repos.txt
+          depbot alpine-bootstrap-plan src --alpine-release "$RELEASE" --forgejo-url "$GITHUB_SERVER_URL" > plan.tsv
+          echo "build order (repo, package, seed registry):"
+          cat plan.tsv
+          [ -s plan.tsv ] || { echo "empty plan" >&2; exit 1; }
+
+      - name: Check for an existing bootstrap
+        run: |
+          set -eu
+          mkdir -p tmp
+          if [ "$PUBLISH" = true ] && curl -fsSL --retry 3 -o tmp/APKINDEX.tar.gz "$ORG_REPO/x86_64/APKINDEX.tar.gz"; then
+            index=$(tar -zxf tmp/APKINDEX.tar.gz -O APKINDEX)
+            for pkg in $(cut -f2 plan.tsv); do
+              printf '%s\n' "$index" \
+                | awk -F: -v pkg="$pkg" '$1 == "P" && $2 == pkg { found = 1 } END { exit !found }' \
+                || exit 0
+            done
+            echo "$ORG_REPO already holds the planned packages; nothing to seed"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+          fi
 
       - name: Write signing key
+        if: ${{ env.SKIP != 'true' }}
         env:
           APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
         run: |
           set -eu
           mkdir -p keys
-          printf '%s\n' "$APK_SIGNING_KEY" > keys/packages.rsa
+          if [ "$PUBLISH" = true ]; then
+            [ -n "$APK_SIGNING_KEY" ] || { echo "APK_SIGNING_KEY is required to publish" >&2; exit 1; }
+            printf '%s\n' "$APK_SIGNING_KEY" > keys/packages.rsa
+          else
+            melange keygen keys/packages.rsa
+          fi
           openssl rsa -in keys/packages.rsa -pubout -out keys/packages.rsa.pub 2>/dev/null
           head -1 keys/packages.rsa.pub | grep -q 'BEGIN PUBLIC KEY'
 
-      - name: Build and test, in DAG order
-        env:
-          RELEASE_PACKAGE_TOKEN: ${{ secrets.RELEASE_PACKAGE_TOKEN }}
+      - name: Migrate, build and test, in plan order
+        if: ${{ env.SKIP != 'true' }}
         run: |
           set -eu
-          for tool in $DAG; do
-            echo "== $tool: clone =="
-            git clone --depth 1 "$GITHUB_SERVER_URL/packages/$tool.git" "src/$tool" 2>/dev/null \
-              || git clone --depth 1 \
-                   "https://greboid:$RELEASE_PACKAGE_TOKEN@${GITHUB_SERVER_URL#https://}/packages/$tool.git" \
-                   "src/$tool"
+          tab=$(printf '\t')
+          while IFS=$tab read -r tool pkg seed <&3; do
+            # Pins resolve against Alpine $RELEASE plus the packages built so far.
+            depbot migrate-alpine "src/$tool" \
+              --alpine-release "$RELEASE" \
+              --forgejo-url "$GITHUB_SERVER_URL" \
+              --local-repo dist
+            git -C "src/$tool" --no-pager diff
+            grep -qF "$ORG_REPO" "src/$tool/melange.yaml" \
+              || { echo "$tool: melange.yaml does not use $ORG_REPO after migration" >&2; exit 1; }
+            # $ORG_REPO has no index until this run publishes; dist stands in for it.
+            sed -i "\#^[[:space:]]*- $ORG_REPO[[:space:]]*\$#d" "src/$tool/melange.yaml"
+            ! grep -qF "$ORG_REPO" "src/$tool/melange.yaml" \
+              || { echo "$tool: could not drop $ORG_REPO for the bootstrap build" >&2; exit 1; }
+            # Packages needed before they are rebuilt come from the current release.
+            extra=""
+            [ "$seed" = - ] || extra="--repository-append $seed --keyring-append $ORG_KEY"
             export SOURCE_DATE_EPOCH=$(git -C "src/$tool" log -1 --format=%ct)
             for attempt in 1 2 3; do
               echo "== $tool: build (attempt $attempt) =="
@@ -53,6 +149,7 @@ jobs:
                   --signing-key keys/packages.rsa \
                   --keyring-append "$PWD/keys/packages.rsa.pub" \
                   --repository-append "$PWD/dist" \
+                  $extra \
                   --out-dir dist; then
                 break
               fi
@@ -67,39 +164,45 @@ jobs:
               --arch x86_64 \
               --source-dir "src/$tool" \
               --keyring-append "$PWD/keys/packages.rsa.pub" \
-              --repository-append "$PWD/dist"
-          done
+              --repository-append "$PWD/dist" \
+              $extra
+          done 3< plan.tsv
           ls dist/x86_64/
 
       - name: Publish the packages
-        env:
-          RELEASE_PACKAGE_TOKEN: ${{ secrets.RELEASE_PACKAGE_TOKEN }}
+        if: ${{ env.SKIP != 'true' && env.PUBLISH == 'true' }}
         run: |
           set -eu
+          # Sets $jwt: an Authorized Integration ID token for the packages API and git.
+          id_token() {
+            case "$ACTIONS_ID_TOKEN_REQUEST_URL" in *\?*) sep='&' ;; *) sep='?' ;; esac
+            t=$(curl -fsS --retry 3 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL${sep}audience=$AUDIENCE" \
+              | sed -n 's/.*"value" *: *"\([^"]*\)".*/\1/p')
+            [ -n "$t" ] || { echo "ID token request failed" >&2; return 1; }
+            echo "::add-mask::$t"
+            jwt=$t
+          }
+          id_token
           for apk in dist/x86_64/*.apk; do
             echo "publishing: $apk"
             curl -fsS --retry 3 \
-              --user "greboid:$RELEASE_PACKAGE_TOKEN" \
+              -H "Authorization: Bearer $jwt" \
               -F "file=@$apk" \
               -X PUT \
               "$ORG_REPO"
           done
 
       - name: Verify round trip
+        if: ${{ env.SKIP != 'true' && env.PUBLISH == 'true' }}
         run: |
           set -eu
           mkdir -p tmp
           curl -fsSL --retry 3 -o tmp/APKINDEX.tar.gz "$ORG_REPO/x86_64/APKINDEX.tar.gz"
           index=$(tar -zxf tmp/APKINDEX.tar.gz -O APKINDEX)
-          for tool in $DAG; do
+          for pkg in $(cut -f2 plan.tsv); do
             printf '%s\n' "$index" \
-              | awk -F: -v pkg="$tool" '$1 == "P" && $2 == pkg { found = 1 } END { exit !found }'
-            echo "$tool is in the index"
+              | awk -F: -v pkg="$pkg" '$1 == "P" && $2 == pkg { found = 1 } END { exit !found }'
+            echo "$pkg is in the index"
           done
-          version=$(printf '%s\n' "$index" \
-            | awk -F: '$1 == "P" { pkg = $2 } $1 == "V" && pkg == "melange" { print $2 }' \
-            | sort -V | tail -n 1)
-          curl -fsSL --retry 3 -o tmp/melange.apk "$ORG_REPO/x86_64/melange-$version.apk"
-          tar -xzf tmp/melange.apk -C tmp usr/bin/melange
-          "$PWD/tmp/usr/bin/melange" version
-          echo "bootstrap complete: melange $version is live"
+          echo "bootstrap complete"

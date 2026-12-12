@@ -1,7 +1,7 @@
 package:
   name: ca-certificates
   version: 20261020
-  epoch: 4
+  epoch: 11
   description: Common CA certificates PEM files from Mozilla
   target-architecture:
     - x86_64
@@ -15,20 +15,21 @@ environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
+      - busybox=1.38.0-r9
       - ca-certificates=20261020-r0
-      - git=2.54.1-r0
-      - os-release=3.24.2-r0
-      - gcc=15.2.0-r5
+      - git=2.56.1-r0
+      - os-release=3.25.0-r0
+      - gcc=15.2.0-r9
       - make=4.4.1-r4
-      - musl-dev=1.2.6-r3
-      - openssl-dev=3.5.9-r1
-      - perl=5.42.3-r0
+      - musl-dev=1.2.6-r7
+      - openssl-dev=3.5.10-r0
+      - perl=5.44.0-r0
 
 pipeline:
   - uses: git-checkout
@@ -96,12 +97,12 @@ subpackages:
       environment:
         contents:
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.24.2-r0
-            - busybox=1.37.0-r31
-            - openssl=3.5.9-r1
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+            - openssl=3.5.10-r0
       pipeline:
         - uses: test/paths
           with:
@@ -113,20 +114,21 @@ subpackages:
             count=$(grep -c 'BEGIN CERTIFICATE' "$bundle")
             echo "certificates in bundle: $count"
             [ "$count" -gt 100 ]
-            openssl crl2pkcs7 -nocrl -certfile "$bundle" \
-              | openssl pkcs7 -print_certs -noout | grep -q '^subject='
+            subjects=$(openssl crl2pkcs7 -nocrl -certfile "$bundle" \
+              | openssl pkcs7 -print_certs -noout | grep -c '^subject=')
+            [ "$subjects" -gt 0 ]
 
 test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
-        - openssl=3.5.9-r1
-        - perl=5.42.3-r0
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+        - openssl=3.5.10-r0
+        - perl=5.44.0-r0
   pipeline:
     - uses: test/paths
       with:
@@ -140,7 +142,8 @@ test:
         count=$(grep -c 'BEGIN CERTIFICATE' /etc/ssl/certs/ca-certificates.crt)
         echo "certificates in bundle: $count"
         [ "$count" -gt 100 ]
-        ls /etc/ssl/certs | grep -Eq '^[0-9a-f]{8}\.0$'
+        hashes=$(ls /etc/ssl/certs | grep -Ec '^[0-9a-f]{8}\.0$')
+        [ "$hashes" -gt 0 ]
 
 update:
   enabled: true

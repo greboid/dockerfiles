@@ -21,7 +21,7 @@ outputs:
     description: Absolute path of the built binary
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/go-build:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-go-build:latest
   args:
     - -cgo=${{ inputs.cgo }}
     - -ldflags=${{ inputs.ldflags }}

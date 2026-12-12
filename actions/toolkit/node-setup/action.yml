@@ -36,7 +36,7 @@ outputs:
     description: The resolved Node.js version
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/node-setup:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-node-setup:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

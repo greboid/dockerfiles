@@ -1,0 +1,610 @@
+package:
+  name: actions
+  version: 0.1.3
+  epoch: 0
+  description: Forgejo Actions toolkit binaries (one subpackage per action)
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: MIT
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
+
+pipeline:
+  - name: Check formatting, vet and test
+    runs: |
+      test -z "$(gofmt -l .)"
+      go vet ./...
+      go test ./...
+  - uses: go/build
+    with:
+      packages: ./apko-changelog/cmd
+      output: action-apko-changelog
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./docker-build/cmd
+      output: action-docker-build
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./docker-login/cmd
+      output: action-docker-login
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./docker-push/cmd
+      output: action-docker-push
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./git-checkout/cmd
+      output: action-git-checkout
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./git-commit/cmd
+      output: action-git-commit
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./git-try-push/cmd
+      output: action-git-try-push
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./go-build/cmd
+      output: action-go-build
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./go-lint/cmd
+      output: action-go-lint
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./go-setup/cmd
+      output: action-go-setup
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./go-test/cmd
+      output: action-go-test
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./go-vet/cmd
+      output: action-go-vet
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./node-setup/cmd
+      output: action-node-setup
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./package-latest/cmd
+      output: action-package-latest
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./release/cmd
+      output: action-release
+      static: "true"
+  - uses: license/install
+  - uses: go/credits
+
+subpackages:
+  - name: action-apko-changelog
+    description: Forgejo action binary to summarise apko lock file changes
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-apko-changelog" "${{targets.subpkgdir}}/usr/bin/action-apko-changelog"
+          rm "${{targets.destdir}}/usr/bin/action-apko-changelog"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-apko-changelog"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-apko-changelog
+            files: /usr/share/licenses/action-apko-changelog/LICENSE /usr/share/licenses/action-apko-changelog/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-apko-changelog >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "unable to read file" /tmp/out.log
+  - name: action-docker-build
+    description: Forgejo action binary to build OCI images with buildah
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - buildah=1.46.1-r10
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-build" "${{targets.subpkgdir}}/usr/bin/action-docker-build"
+          rm "${{targets.destdir}}/usr/bin/action-docker-build"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-docker-build"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-docker-build
+            files: /usr/share/licenses/action-docker-build/LICENSE /usr/share/licenses/action-docker-build/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-docker-build >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no Containerfile or Dockerfile" /tmp/out.log
+        - name: Has buildah and netavark
+          runs: |
+            buildah --version
+            ls /usr/libexec/podman/netavark
+  - name: action-docker-login
+    description: Forgejo action binary to log in to a container registry
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-login" "${{targets.subpkgdir}}/usr/bin/action-docker-login"
+          rm "${{targets.destdir}}/usr/bin/action-docker-login"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-docker-login"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-docker-login
+            files: /usr/share/licenses/action-docker-login/LICENSE /usr/share/licenses/action-docker-login/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-docker-login >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "registry, username and password inputs are required" /tmp/out.log
+  - name: action-docker-push
+    description: Forgejo action binary to build and push OCI images with buildah
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - buildah=1.46.1-r10
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-push" "${{targets.subpkgdir}}/usr/bin/action-docker-push"
+          rm "${{targets.destdir}}/usr/bin/action-docker-push"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-docker-push"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-docker-push
+            files: /usr/share/licenses/action-docker-push/LICENSE /usr/share/licenses/action-docker-push/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-docker-push >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no tags input and no registries input" /tmp/out.log
+        - name: Has buildah and netavark
+          runs: |
+            buildah --version
+            ls /usr/libexec/podman/netavark
+  - name: action-git-checkout
+    description: Forgejo action binary to check out the workflow repository
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-git-checkout" "${{targets.subpkgdir}}/usr/bin/action-git-checkout"
+          rm "${{targets.destdir}}/usr/bin/action-git-checkout"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-git-checkout"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-git-checkout
+            files: /usr/share/licenses/action-git-checkout/LICENSE /usr/share/licenses/action-git-checkout/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-git-checkout >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "GITHUB_SERVER_URL is not set" /tmp/out.log
+  - name: action-git-commit
+    description: Forgejo action binary to commit changes in the workspace
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - git=2.56.1-r0
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-git-commit" "${{targets.subpkgdir}}/usr/bin/action-git-commit"
+          rm "${{targets.destdir}}/usr/bin/action-git-commit"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-git-commit"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-git-commit
+            files: /usr/share/licenses/action-git-commit/LICENSE /usr/share/licenses/action-git-commit/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-git-commit >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no .git in the workspace" /tmp/out.log
+        - name: Has git
+          runs: git --version
+  - name: action-git-try-push
+    description: Forgejo action binary to push commits, rebasing on conflicts
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - git=2.56.1-r0
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-git-try-push" "${{targets.subpkgdir}}/usr/bin/action-git-try-push"
+          rm "${{targets.destdir}}/usr/bin/action-git-try-push"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-git-try-push"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-git-try-push
+            files: /usr/share/licenses/action-git-try-push/LICENSE /usr/share/licenses/action-git-try-push/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-git-try-push >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no .git in the workspace" /tmp/out.log
+        - name: Has git
+          runs: git --version
+  - name: action-go-build
+    description: Forgejo action binary to build Go binaries
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - go=1.27.5-r1
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-go-build" "${{targets.subpkgdir}}/usr/bin/action-go-build"
+          rm "${{targets.destdir}}/usr/bin/action-go-build"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-go-build"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-go-build
+            files: /usr/share/licenses/action-go-build/LICENSE /usr/share/licenses/action-go-build/CREDITS
+        - name: Finds the Go toolchain
+          runs: |
+            go version
+            command -v gofmt
+  - name: action-go-lint
+    description: Forgejo action binary to check Go formatting
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - go=1.27.5-r1
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-go-lint" "${{targets.subpkgdir}}/usr/bin/action-go-lint"
+          rm "${{targets.destdir}}/usr/bin/action-go-lint"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-go-lint"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-go-lint
+            files: /usr/share/licenses/action-go-lint/LICENSE /usr/share/licenses/action-go-lint/CREDITS
+        - name: Finds the Go toolchain
+          runs: |
+            go version
+            command -v gofmt
+  - name: action-go-setup
+    description: Forgejo action binary to install a Go toolchain
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-go-setup" "${{targets.subpkgdir}}/usr/bin/action-go-setup"
+          rm "${{targets.destdir}}/usr/bin/action-go-setup"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-go-setup"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-go-setup
+            files: /usr/share/licenses/action-go-setup/LICENSE /usr/share/licenses/action-go-setup/CREDITS
+  - name: action-go-test
+    description: Forgejo action binary to run Go tests
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - go=1.27.5-r1
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-go-test" "${{targets.subpkgdir}}/usr/bin/action-go-test"
+          rm "${{targets.destdir}}/usr/bin/action-go-test"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-go-test"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-go-test
+            files: /usr/share/licenses/action-go-test/LICENSE /usr/share/licenses/action-go-test/CREDITS
+        - name: Finds the Go toolchain
+          runs: |
+            go version
+            command -v gofmt
+  - name: action-go-vet
+    description: Forgejo action binary to run go vet
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - go=1.27.5-r1
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-go-vet" "${{targets.subpkgdir}}/usr/bin/action-go-vet"
+          rm "${{targets.destdir}}/usr/bin/action-go-vet"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-go-vet"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-go-vet
+            files: /usr/share/licenses/action-go-vet/LICENSE /usr/share/licenses/action-go-vet/CREDITS
+        - name: Finds the Go toolchain
+          runs: |
+            go version
+            command -v gofmt
+  - name: action-node-setup
+    description: Forgejo action binary to install a Node.js toolchain
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-node-setup" "${{targets.subpkgdir}}/usr/bin/action-node-setup"
+          rm "${{targets.destdir}}/usr/bin/action-node-setup"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-node-setup"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-node-setup
+            files: /usr/share/licenses/action-node-setup/LICENSE /usr/share/licenses/action-node-setup/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-node-setup >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "node-version, node-version-file, a .nvmrc or a package.json is required" /tmp/out.log
+  - name: action-package-latest
+    description: Forgejo action binary to look up the latest Forgejo package version
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-package-latest" "${{targets.subpkgdir}}/usr/bin/action-package-latest"
+          rm "${{targets.destdir}}/usr/bin/action-package-latest"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-package-latest"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-package-latest
+            files: /usr/share/licenses/action-package-latest/LICENSE /usr/share/licenses/action-package-latest/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-package-latest >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no server URL" /tmp/out.log
+  - name: action-release
+    description: Forgejo action binary to create Forgejo releases
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-release" "${{targets.subpkgdir}}/usr/bin/action-release"
+          rm "${{targets.destdir}}/usr/bin/action-release"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-release"
+          # every binary has moved to its subpackage by now
+          rmdir "${{targets.destdir}}/usr/bin"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-release
+            files: /usr/share/licenses/action-release/LICENSE /usr/share/licenses/action-release/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-release >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no token" /tmp/out.log
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        files: /usr/share/licenses/actions/LICENSE /usr/share/licenses/actions/CREDITS
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

@@ -1,7 +1,7 @@
 package:
   name: irc-goplum
-  version: 4.2.0
-  epoch: 5
+  version: 4.2.1
+  epoch: 6
   description: irc-bot plugin reporting goplum alert results to IRC channels
   target-architecture:
     - x86_64
@@ -12,29 +12,30 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
 
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: e7c1e3676f687800587cbe4f650ed7e5f8e0bdb1
+      expected-commit: 99b1283cbbaa0b156c1b523fbe1b6a45aea04fef
       repository: https://github.com/greboid/irc-goplum
       tag: v${{package.version}}
   - uses: go/build
@@ -52,11 +53,11 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
@@ -65,8 +66,8 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/irc-goplum)" = /usr/bin/secret-env
-        test -x /usr/libexec/irc-goplum.real
-        grep -qx 'path = /usr/libexec/irc-goplum.real' /etc/secret-env/irc-goplum.conf
+        test -x /usr/libexec/secret-env/irc-goplum
+        grep -qx 'path = /usr/libexec/secret-env/irc-goplum' /etc/secret-env/irc-goplum.conf
 update:
   enabled: true
   github:

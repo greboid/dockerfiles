@@ -1,0 +1,86 @@
+package:
+  name: osimage-wifi
+  version: 1.0.0
+  epoch: 1
+  description: Intel AX210 WiFi support for osimage (firmware, iwd and networkd DHCP)
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      license: LicenseRef-linux-firmware AND MIT
+  dependencies:
+    runtime:
+      - iwd=3.12-r0
+      - iwd-systemd=3.12-r0
+      - wireless-regdb=2025.10.07-r0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - os-release=3.25.0-r0
+      - linux-firmware-intel=20261124-r0
+
+pipeline:
+  # linux-firmware-intel is ~116 MiB; ship only the AX210 (Typhoon Peak) files.
+  - name: Copy the AX210 firmware
+    runs: |
+      fw="${{targets.destdir}}/lib/firmware"
+      install -d "$fw/intel/iwlwifi"
+      cp -a /lib/firmware/intel/iwlwifi/iwlwifi-ty-a0-gf-a0* "$fw/intel/iwlwifi/"
+      cp -a /lib/firmware/iwlwifi-ty-a0-gf-a0* "$fw/"
+
+  - name: Install the networkd configuration
+    runs: |
+      cp -a tree/. "${{targets.destdir}}/"
+
+  - name: Bake the iwd enablement symlink
+    runs: |
+      d="${{targets.destdir}}/etc/systemd/system/multi-user.target.wants"
+      mkdir -p "$d"
+      ln -s /usr/lib/systemd/system/iwd.service "$d/iwd.service"
+
+  - name: Smoke-check the payload
+    runs: |
+      fw="${{targets.destdir}}/lib/firmware"
+      ls "$fw"/intel/iwlwifi/iwlwifi-ty-a0-gf-a0-*.ucode.zst >/dev/null
+      test -f "$fw/intel/iwlwifi/iwlwifi-ty-a0-gf-a0.pnvm.zst"
+      test -L "$fw/iwlwifi-ty-a0-gf-a0.pnvm.zst"
+      test -z "$(find "$fw" -type f ! -name 'iwlwifi-ty-a0-gf-a0*')"
+      grep -qx 'Type=wlan' "${{targets.destdir}}/usr/lib/systemd/network/80-wlan.network"
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - busybox=1.38.0-r9
+        - os-release=3.25.0-r0
+  pipeline:
+    - name: Firmware, regdb, iwd and enablement are installed
+      runs: |
+        test -e /lib/firmware/iwlwifi-ty-a0-gf-a0-89.ucode.zst
+        test -e /lib/firmware/iwlwifi-ty-a0-gf-a0.pnvm.zst
+        test -f /lib/firmware/regulatory.db
+        test -x /usr/libexec/iwd
+        test -f /usr/lib/systemd/system/iwd.service
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/iwd.service)" = /usr/lib/systemd/system/iwd.service
+        test -f /usr/lib/systemd/network/80-wlan.network
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

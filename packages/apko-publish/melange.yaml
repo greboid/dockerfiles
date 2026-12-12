@@ -1,0 +1,68 @@
+package:
+  name: apko-publish
+  version: 0.1.0
+  epoch: 6
+  description: Build and publish an apko image with the containers organisation's tag scheme
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: MIT
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
+
+pipeline:
+  - name: Run tests
+    runs: go test ./...
+  - uses: go/build
+    with:
+      packages: ./cmd/apko-publish
+      output: apko-publish
+      static: "true"
+  - uses: license/install
+    with:
+      license: LICENSE
+  - uses: go/credits
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/apko-publish
+        files: /usr/share/licenses/apko-publish/LICENSE /usr/share/licenses/apko-publish/CREDITS
+    - name: Prints the publish command
+      runs: |
+        work=$(mktemp -d)
+        trap 'rm -rf "$work"' EXIT
+        printf 'contents:\n  repositories:\n    - https://x/alpine/v3.24/main\n  packages:\n    - foo=1.2.3-r4\n' > "$work/apko.yaml"
+        out=$(GITHUB_SERVER_URL=https://example.com GITHUB_REPOSITORY=org/foo ORG_KEY=/k.pub \
+          /usr/bin/apko-publish -n -config "$work/apko.yaml" -version-from foo)
+        test "$out" = "apko publish -k /k.pub $work/apko.yaml example.com/org/foo:1.2.3-alpine3.24 example.com/org/foo:latest"
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

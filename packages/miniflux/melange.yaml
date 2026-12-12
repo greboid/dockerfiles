@@ -1,7 +1,7 @@
 package:
   name: miniflux
-  version: 2.3.5
-  epoch: 6
+  version: 2.3.6
+  epoch: 8
   description: Minimalist and opinionated feed reader
   target-architecture:
     - x86_64
@@ -12,24 +12,25 @@ package:
       license: Apache-2.0
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
 
 vars:
   commit: c4d54f87a81b30aa173fddf05d7ff83ae7da5796
@@ -37,7 +38,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: faecfa2fac61a91f4f69550bb1afd506c4b51749
+      expected-commit: a5ff7e7430ac37b1586fc1497ce640cf74ac258c
       repository: https://github.com/miniflux/v2
       tag: v${{package.version}}
   - uses: go/build
@@ -56,11 +57,11 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
@@ -68,8 +69,8 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/miniflux)" = /usr/bin/secret-env
-        test -x /usr/libexec/miniflux.real
-        grep -qx 'path = /usr/libexec/miniflux.real' /etc/secret-env/miniflux.conf
+        test -x /usr/libexec/secret-env/miniflux
+        grep -qx 'path = /usr/libexec/secret-env/miniflux' /etc/secret-env/miniflux.conf
 update:
   enabled: true
   github:

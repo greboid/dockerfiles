@@ -1,7 +1,7 @@
 package:
   name: secret-env
   version: 0.2.0
-  epoch: 0
+  epoch: 9
   description: Read secret files into an environment and directly exec an application
   target-architecture:
     - x86_64
@@ -15,19 +15,20 @@ environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - os-release=3.24.2-r0
-      - rust=1.96.1-r0
-      - cargo=1.96.1-r0
-      - gcc=15.2.0-r5
-      - musl-dev=1.2.6-r3
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - os-release=3.25.0-r0
+      - rust=1.100.1-r0
+      - cargo=1.100.1-r0
+      - gcc=15.2.0-r9
+      - musl-dev=1.2.6-r7
 
 pipeline:
   - uses: git-checkout
@@ -43,18 +44,17 @@ pipeline:
       output: secret-env
       opts: --release --locked
       rustflags: -C target-feature=+crt-static
-      auditable: "false"
   - uses: license/install
 
 test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:

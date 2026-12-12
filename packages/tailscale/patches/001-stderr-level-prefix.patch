@@ -1,0 +1,68 @@
+diff --git a/logpolicy/logpolicy.go b/logpolicy/logpolicy.go
+index 871f474..47e5219 100644
+--- a/logpolicy/logpolicy.go
++++ b/logpolicy/logpolicy.go
+@@ -548,6 +548,7 @@ func (opts Options) init(disableLogging bool) (*logtail.Config, *Policy) {
+ 		lflags = 0
+ 	}
+ 	var conWriter io.Writer = stderrWriter{}
++	logtail.StderrLevelPrefix = !term.IsTerminal(2)
+ 	if buildfeatures.HasSyslog {
+ 		if f, ok := feature.HookLogSink.GetOk(); ok {
+ 			if w := f(); w != nil {
+@@ -555,6 +556,7 @@ func (opts Options) init(disableLogging bool) (*logtail.Config, *Policy) {
+ 				// which records its own timestamps).
+ 				conWriter = w
+ 				lflags = 0
++				logtail.StderrLevelPrefix = false
+ 			}
+ 		}
+ 	}
+diff --git a/logtail/logtail.go b/logtail/logtail.go
+index 7a045d8..d3c2644 100644
+--- a/logtail/logtail.go
++++ b/logtail/logtail.go
+@@ -1247,12 +1247,16 @@ func (lg *Logger) Write(buf []byte) (int, error) {
+ 
+ 	level, buf := parseAndRemoveLogLevel(buf)
+ 	if lg.stderr != nil && lg.stderr != io.Discard && int64(level) <= atomic.LoadInt64(&lg.stderrLevel) {
+-		if buf[len(buf)-1] == '\n' {
+-			lg.stderr.Write(buf)
++		out := buf
++		if StderrLevelPrefix {
++			out = append(stderrPriority(level, buf), buf...)
++		}
++		if out[len(out)-1] == '\n' {
++			lg.stderr.Write(out)
+ 		} else {
+ 			// The log package always line-terminates logs,
+ 			// so this is an uncommon path.
+-			withNL := append(buf[:len(buf):len(buf)], '\n')
++			withNL := append(out[:len(out):len(out)], '\n')
+ 			lg.stderr.Write(withNL)
+ 		}
+ 	}
+@@ -1272,6 +1276,23 @@ func (lg *Logger) Write(buf []byte) (int, error) {
+ 	vJSON        = []byte("[v\x00JSON]") // precedes log level '0'-'9' byte, then JSON value
+ )
+ 
++// StderrLevelPrefix prepends an sd-daemon priority ("<N>") to each line
++// written to stderr, for consumers such as journald.
++var StderrLevelPrefix bool
++
++var unexpected = []byte("[unexpected]")
++
++func stderrPriority(level int, buf []byte) []byte {
++	switch {
++	case level > 0:
++		return []byte("<7>")
++	case bytes.Contains(buf, unexpected):
++		return []byte("<4>")
++	default:
++		return []byte("<6>")
++	}
++}
++
+ // level 0 is normal (or unknown) level; 1+ are increasingly verbose
+ func parseAndRemoveLogLevel(buf []byte) (level int, cleanBuf []byte) {
+ 	if len(buf) == 0 || buf[0] == '{' || !bytes.Contains(buf, openBracketV) {

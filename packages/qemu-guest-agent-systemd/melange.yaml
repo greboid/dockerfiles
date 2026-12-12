@@ -1,7 +1,7 @@
 package:
   name: qemu-guest-agent-systemd
   version: 1.0.0
-  epoch: 0
+  epoch: 4
   description: systemd unit and udev rule for Alpine's qemu-guest-agent (which ships only an OpenRC service)
   target-architecture:
     - x86_64
@@ -11,18 +11,20 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - qemu-guest-agent=11.0.3-r0
+      - qemu-guest-agent=11.1.4-r0
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - os-release=3.25.0-r0
 
 pipeline:
   - name: Install the unit and udev rule
@@ -41,12 +43,12 @@ test:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - busybox=1.37.0-r31
-        - os-release=3.24.2-r0
+        - busybox=1.38.0-r9
+        - os-release=3.25.0-r0
   pipeline:
     - name: Unit, rule and the agent binary are installed
       runs: |

@@ -1,0 +1,85 @@
+package:
+  name: victorialogs
+  version: 1.56.0
+  epoch: 0
+  description: Fast and easy-to-use database for logs (single-node)
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: Apache-2.0
+  dependencies:
+    runtime:
+      - ca-certificates-bundle=20261020-r11
+      - tzdata=2026f-r0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
+
+vars:
+  runtime-dirs: /data
+
+pipeline:
+  - uses: git-checkout
+    with:
+      expected-commit: 99ed97d1bf195663bf712cd2b61dd7d4845aa394
+      repository: https://github.com/VictoriaMetrics/VictoriaLogs
+      tag: v${{package.version}}
+  - uses: go/build
+    with:
+      packages: ./app/victoria-logs
+      output: victorialogs
+      static: "true"
+      ldflags: -X github.com/VictoriaMetrics/VictoriaMetrics/lib/buildinfo.Version=victoria-logs-v${{package.version}}
+  - uses: dirs
+    with:
+      dirs: ${{vars.runtime-dirs}}
+  - uses: license/install
+    with:
+      license: LICENSE
+  - uses: go/credits
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/victorialogs
+        files: /usr/share/licenses/victorialogs/LICENSE /usr/share/licenses/victorialogs/CREDITS
+        dirs: ${{vars.runtime-dirs}}
+    - name: Prints usage
+      runs: |
+        out=$(/usr/bin/victorialogs -h 2>&1 || true)
+        echo "$out" | grep -q "victoria-logs is a log management and analytics service"
+    - name: Reports version
+      runs: |
+        /usr/bin/victorialogs -version | grep -q "v${{package.version}}"
+
+update:
+  enabled: true
+  github:
+    identifier: VictoriaMetrics/VictoriaLogs
+    strip-prefix: v
+    use-tag: true

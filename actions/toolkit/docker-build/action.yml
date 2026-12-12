@@ -30,7 +30,7 @@ outputs:
     description: ID of the built image (with multiple platforms, of the last platform build)
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/docker-build:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-docker-build:latest
   args:
     - -tags=${{ inputs.tags }}
     - -context=${{ inputs.context }}

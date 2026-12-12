@@ -1,0 +1,103 @@
+package:
+  name: osimage-boot
+  version: 1.0.0
+  epoch: 3
+  description: osimage boot configuration (kargs, boot counting, failed-boot rollback, early system settings)
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    runtime:
+      - busybox-binsh=1.38.0-r9
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release=3.25.0-r0
+      - busybox=1.38.0-r9
+
+pipeline:
+  # Everything here takes effect only at boot; the marker under
+  # usr/share/osimage-upgrade/deferred tells osimage-upgrade not to reboot for it.
+  - name: Install the boot configuration tree
+    runs: |
+      cp -a tree/. "${{targets.destdir}}/"
+
+  - name: Bake the systemd enablement symlinks
+    runs: |
+      d="${{targets.destdir}}/etc/systemd/system"
+      mkdir -p "$d/boot-complete.target.requires" "$d/multi-user.target.wants" "$d/sysinit.target.wants" "$d/docker.service.wants"
+      ln -s /usr/lib/systemd/system/systemd-boot-check-no-failures.service "$d/boot-complete.target.requires/systemd-boot-check-no-failures.service"
+      ln -s /usr/lib/systemd/system/osimage-boot-count.service "$d/multi-user.target.wants/osimage-boot-count.service"
+      ln -s /usr/lib/systemd/system/systemd-boot-clear-sysfail.service "$d/sysinit.target.wants/systemd-boot-clear-sysfail.service"
+      ln -s /usr/lib/systemd/system/systemd-boot-update.service "$d/sysinit.target.wants/systemd-boot-update.service"
+      ln -s /usr/lib/systemd/system/osimage-runcage-key.service "$d/docker.service.wants/osimage-runcage-key.service"
+
+  - name: Smoke-check the payload
+    runs: |
+      d="${{targets.destdir}}"
+      test -f "$d/usr/share/osimage-upgrade/deferred/osimage-boot"
+      test -f "$d/etc/profile.d/osimage-rollback.sh"
+      test -f "$d/etc/machine-id" && test ! -s "$d/etc/machine-id"
+      grep -q '^ConditionPathExists=!/var/lib/osimage/etc/machine-id$' "$d/usr/lib/systemd/system/systemd-machine-id-commit.service.d/osimage-state.conf"
+      if grep -q 'ttyS0' "$d/usr/lib/bootc/kargs.d/10-console.toml"; then exit 1; fi
+      grep -q 'root=gpt-auto' "$d/usr/lib/bootc/kargs.d/20-root.toml"
+      grep -q '"panic=10"' "$d/usr/lib/bootc/kargs.d/30-panic.toml"
+      grep -q '^kernel.panic = 10$' "$d/usr/lib/sysctl.d/50-osimage-panic.conf"
+      grep -q '^RuntimeWatchdogSec=30s$' "$d/usr/lib/systemd/system.conf.d/10-osimage-watchdog.conf"
+      grep -q '^DefaultEnvironment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin$' "$d/usr/lib/systemd/system.conf.d/20-osimage-path.conf"
+      grep -qx 'L /run/credstore.encrypted/age-key - - - - /var/lib/osimage/etc/credstore.encrypted/age-key' "$d/usr/lib/tmpfiles.d/osimage-boot.conf"
+      for f in osimage-bless osimage-boot-count osimage-rollback-failed-boot; do test -x "$d/usr/libexec/$f"; done
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - name: Enablement symlinks and units are in place
+      runs: |
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/osimage-boot-count.service)" = "/usr/lib/systemd/system/osimage-boot-count.service"
+        test "$(readlink /etc/systemd/system/sysinit.target.wants/systemd-boot-update.service)" = "/usr/lib/systemd/system/systemd-boot-update.service"
+        test "$(readlink /etc/systemd/system/boot-complete.target.requires/systemd-boot-check-no-failures.service)" = "/usr/lib/systemd/system/systemd-boot-check-no-failures.service"
+        test -f /usr/lib/systemd/system/osimage-boot-count.service
+        test -f /usr/lib/systemd/system/osimage-rollback-failed-boot.service
+        test "$(readlink /etc/systemd/system/docker.service.wants/osimage-runcage-key.service)" = "/usr/lib/systemd/system/osimage-runcage-key.service"
+        grep -qx 'ConditionPathExists=!/var/lib/osimage/etc/credstore.encrypted/age-key' /usr/lib/systemd/system/osimage-runcage-key.service
+        test -f /usr/lib/systemd/system-preset/10-osimage-boot.preset
+    - name: Shared digest parsing covers BLS options and UKI wrappers
+      runs: |
+        . /usr/libexec/osimage-boot-common
+        d=$(mktemp -d)
+        echo 'options root=UUID=x rw composefs.digest=repo:0123456789abcdef extra' \
+          > "$d/type1.conf"
+        test "$(entry_composefs_digest "$d/type1.conf")" = 0123456789abcdef
+        echo 'uki /EFI/Linux/bootc/bootc_composefs-0123456789abcdef.efi' \
+          > "$d/uki.conf"
+        test "$(entry_composefs_digest "$d/uki.conf")" = 0123456789abcdef
+        echo 'efi /EFI/Linux/bootc/bootc_composefs-fedcba9876543210.efi' \
+          > "$d/efi.conf"
+        test "$(entry_composefs_digest "$d/efi.conf")" = fedcba9876543210
+        echo 'uki /EFI/Linux/other-12345678.efi' > "$d/nonbootc.conf"
+        test -z "$(entry_composefs_digest "$d/nonbootc.conf")"
+        rm -rf "$d"
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

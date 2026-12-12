@@ -1,0 +1,3 @@
+# Alpine release the packages registry is seeded for. depbot bumps it when a
+# new release ships; merging runs the bootstrap (packages/common bootstrap.yml).
+alpine-release: "3.25"

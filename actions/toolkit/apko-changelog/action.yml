@@ -20,7 +20,7 @@ outputs:
     description: The changelog message (multi-line), ready to use as a commit message
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/apko-changelog:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-apko-changelog:latest
   args:
     - -new-lockfile=${{ inputs.new-lockfile }}
     - -old-lockfile=${{ inputs.old-lockfile }}

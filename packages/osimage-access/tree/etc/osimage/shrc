@@ -1,0 +1,2 @@
+. /etc/profile.d/osimage-prompt.sh
+. /etc/profile.d/osimage-aliases.sh

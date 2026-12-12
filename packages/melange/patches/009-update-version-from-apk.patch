@@ -1,0 +1,77 @@
+diff --git i/docs/UPDATE.md w/docs/UPDATE.md
+index ca67f66..f291f35 100644
+--- i/docs/UPDATE.md
++++ w/docs/UPDATE.md
+@@ -143,6 +143,22 @@ update:
+     identifier: cgr.dev/chainguard/node
+ ```
+ 
++## Version from an APK
++
++A package that repackages a single APK can follow that APK's upstream version
++instead of an upstream source.  `version-from-apk` names a package pinned as
++`name=version` in `environment.contents.packages` or
++`package.dependencies.runtime`; update tooling sets `package.version` to the
++pin's version (without its `-rN` revision) and resets `package.epoch` when the
++pin moves to a new version.  melange itself does not read it.
++
++```yaml
++update:
++  enabled: false
++  exclude-reason: package.version follows the linux-stable pin
++  version-from-apk: linux-stable
++```
++
+ ## Ignore versions
+ 
+ Some upstream projects create tags that can interfere with version comparisons, you may find the need to ignore these.
+diff --git i/pkg/config/config.go w/pkg/config/config.go
+index 297059f..01606a6 100644
+--- i/pkg/config/config.go
++++ w/pkg/config/config.go
+@@ -1054,6 +1054,10 @@ type Update struct {
+ 	VersionTransform []VersionTransform `json:"version-transform,omitempty" yaml:"version-transform,omitempty"`
+ 	// ExcludeReason is required if enabled=false, to explain why updates are disabled.
+ 	ExcludeReason string `json:"exclude-reason,omitempty" yaml:"exclude-reason,omitempty"`
++	// VersionFromAPK names an APK pinned in the build environment or runtime
++	// dependencies whose upstream version package.version follows. melange
++	// ignores it; it is consumed by update tooling (depbot).
++	VersionFromAPK string `json:"version-from-apk,omitempty" yaml:"version-from-apk,omitempty"`
+ 	// Schedule defines the schedule for the update check to run
+ 	Schedule *Schedule `json:"schedule,omitempty" yaml:"schedule,omitempty"`
+ 	// Optional: Disables filtering of common pre-release tags
+diff --git i/pkg/config/config_test.go w/pkg/config/config_test.go
+index 54a939b..2b31b81 100644
+--- i/pkg/config/config_test.go
++++ w/pkg/config/config_test.go
+@@ -366,6 +366,30 @@ update:
+ 	require.Equal(t, "v1.0.", cfg.Update.ForgejoMonitor.TagFilterPrefix)
+ }
+ 
++func Test_updateVersionFromAPK(t *testing.T) {
++	ctx := slogtest.Context(t)
++
++	fp := filepath.Join(t.TempDir(), "melange.yaml")
++	if err := os.WriteFile(fp, []byte(`
++package:
++  name: test-version-from-apk
++  version: 7.1.5
++  epoch: 0
++
++update:
++  enabled: false
++  exclude-reason: follows the kernel pin
++  version-from-apk: linux-stable
++`), 0o644); err != nil {
++		t.Fatal(err)
++	}
++	cfg, err := ParseConfiguration(ctx, fp)
++	if err != nil {
++		t.Fatalf("failed to parse configuration: %s", err)
++	}
++	require.Equal(t, "linux-stable", cfg.Update.VersionFromAPK)
++}
++
+ func Test_rangeSubstitutions(t *testing.T) {
+ 	ctx := slogtest.Context(t)
+ 

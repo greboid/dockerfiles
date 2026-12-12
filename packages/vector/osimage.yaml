@@ -1,0 +1,85 @@
+data_dir: /var/lib/vector
+
+# Serves /health for the live-update readiness probe.
+api:
+  enabled: true
+  address: 127.0.0.1:8686
+
+sources:
+  journal:
+    type: journald
+    current_boot_only: false
+    # First start only (no checkpoint yet): skip history systemd-journal-upload already sent.
+    since_now: true
+
+transforms:
+  shape:
+    type: remap
+    inputs: [journal]
+    source: |
+      raw = string(.message) ?? ""
+      prio = to_int(.PRIORITY) ?? 6
+      out = {
+        "host": .host || get_hostname!(),
+        "time": .timestamp,
+        "message": raw,
+      }
+      lvl = null
+
+      if exists(.CONTAINER_ID_FULL) {
+        out.container_name = .CONTAINER_NAME
+        out.container_id = .CONTAINER_ID_FULL
+        out.container_image = .IMAGE_NAME
+        out.compose_project = .COM_DOCKER_COMPOSE_PROJECT
+        out.compose_service = .COM_DOCKER_COMPOSE_SERVICE
+
+        j, err = parse_json(raw)
+        if err == null && is_object(j) {
+          m = j.msg || j.message || j.MESSAGE
+          if is_string(m) { out.message = m }
+          lvl = j.level || j.lvl || j.severity || j.LEVEL
+          t = j.time || j.ts || j.timestamp || j."@timestamp"
+          if is_string(t) {
+            p, e = parse_timestamp(t, "%+")
+            if e == null { out.time = p }
+          } else if is_integer(t) || is_float(t) {
+            n = to_float!(t)
+            # Epoch seconds (zap) vs milliseconds (pino).
+            ms = if n > 100000000000.0 { to_int(n) } else { to_int(n * 1000.0) }
+            out.time = from_unix_timestamp!(ms, unit: "milliseconds")
+          }
+        } else {
+          # Level token after an optional leading timestamp, or a logfmt level= key.
+          m, e = parse_regex(raw, r'(?i)^\s*(?:[\d\-:./TZ+,]+\s+){0,2}[\[(<]?(?P<l>trace|debug|dbug|info|inf|notice|warn|warning|wrn|error|err|eror|fatal|crit|critical|panic)(?:[\])>:|]|\s|$)')
+          if e != null { m, e = parse_regex(raw, r'(?:^|\s)level=(?P<l>\w+)') }
+          if e == null { lvl = m.l }
+        }
+        # Docker's PRIORITY only reflects stdout/stderr, so it is not a fallback.
+        if lvl == null { lvl = "info" }
+      } else {
+        out.unit = ._SYSTEMD_UNIT || .SYSLOG_IDENTIFIER
+        lvl = if prio <= 2 { "fatal" } else if prio == 3 { "error" } else if prio == 4 { "warn" } else if prio == 7 { "debug" } else { "info" }
+      }
+
+      # Pino/bunyan numeric levels.
+      if is_integer(lvl) {
+        n = int!(lvl)
+        lvl = if n >= 60 { "fatal" } else if n >= 50 { "error" } else if n >= 40 { "warn" } else if n >= 30 { "info" } else if n >= 20 { "debug" } else { "trace" }
+      }
+      l = downcase(string(lvl) ?? "info")
+      out.level = if includes(["warning", "wrn"], l) { "warn" } else if includes(["err", "eror"], l) { "error" } else if includes(["dbug"], l) { "debug" } else if includes(["inf", "notice"], l) { "info" } else if includes(["crit", "critical", "panic"], l) { "fatal" } else { l }
+
+      . = compact(out)
+
+sinks:
+  victorialogs:
+    type: http
+    inputs: [shape]
+    uri: https://logs.mouse-lake.ts.net/insert/jsonline?_msg_field=message&_time_field=time&_stream_fields=host,unit,compose_project,compose_service,container_name
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    compression: gzip
+    healthcheck:
+      enabled: false

@@ -1,7 +1,7 @@
 package:
   name: pam-rssh
   version: 1.2.1
-  epoch: 0
+  epoch: 10
   description: PAM module for authentication via a forwarded ssh-agent
   target-architecture:
     - x86_64
@@ -12,26 +12,27 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - linux-pam=1.7.1-r2
+      - linux-pam=1.7.3-r0
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - os-release=3.25.0-r0
       - build-base=0.5-r4
-      - ca-certificates-bundle=20261020-r4
-      - git=2.54.1-r0
-      - rust=1.96.1-r0
-      - cargo=1.96.1-r0
-      - pkgconf=2.5.1-r0
-      - openssl-dev=3.5.9-r1
-      - linux-pam-dev=1.7.1-r2
+      - ca-certificates-bundle=20261020-r11
+      - git=2.56.1-r0
+      - rust=1.100.1-r0
+      - cargo=1.100.1-r0
+      - pkgconf=3.0.11-r0
+      - openssl-dev=3.5.10-r0
+      - linux-pam-dev=1.7.3-r0
 
 pipeline:
   - uses: git-checkout
@@ -54,9 +55,9 @@ test:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       packages:
-        - busybox=1.37.0-r31
+        - busybox=1.38.0-r9
   pipeline:
     - runs: |
         test -f /usr/lib/security/pam_rssh.so

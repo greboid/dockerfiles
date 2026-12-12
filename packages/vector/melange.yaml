@@ -1,0 +1,104 @@
+package:
+  name: vector
+  version: 0.62.0
+  epoch: 1
+  description: Observability data pipeline (journald to HTTP)
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: MPL-2.0
+  dependencies:
+    runtime:
+      - ca-certificates-bundle=20261020-r4
+      - tzdata=2026f-r0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+    packages:
+      - busybox=1.37.0-r31
+      - ca-certificates=20261020-r4
+      - git=2.54.1-r0
+      - os-release=3.24.2-r0
+      - rust=1.96.1-r0
+      - cargo=1.96.1-r0
+      - gcc=15.2.0-r5
+      - musl-dev=1.2.6-r3
+      - linux-headers=7.0.0-r1
+      - perl=5.42.3-r0
+      - protoc=31.1-r1
+
+vars:
+  # Only the components osimage.yaml uses; extend when the config needs more.
+  features: api,sources-journald,transforms-remap,sinks-http,vrl-functions-system,tikv-jemallocator
+  target: x86_64-alpine-linux-musl
+
+pipeline:
+  - uses: git-checkout
+    with:
+      expected-commit: b78d987398d23f19f3705fb76a1cd18642565b66
+      repository: https://github.com/vectordotdev/vector
+      tag: v${{package.version}}
+  # An explicit --target keeps crt-static off host build scripts and proc-macros.
+  - uses: cargo/build
+    with:
+      output: vector
+      opts: --release --locked --no-default-features --features ${{vars.features}} --target ${{vars.target}}
+      rustflags: -C target-feature=+crt-static
+      output-dir: target/${{vars.target}}/release
+      install-dir: libexec/vector
+  - name: Install the launcher, unit and config
+    runs: |
+      destdir="${{targets.destdir}}"
+      if readelf -l "$destdir/usr/libexec/vector/vector" | grep -q INTERP; then
+        echo 'vector is not statically linked' >&2
+        exit 1
+      fi
+      install -Dm755 vector-launcher "$destdir/usr/bin/vector"
+      install -Dm644 osimage.yaml "$destdir/etc/vector/osimage.yaml"
+      install -Dm644 vector.service "$destdir/usr/lib/systemd/system/vector.service"
+      mkdir -p "$destdir/etc/systemd/system/multi-user.target.wants"
+      ln -s /usr/lib/systemd/system/vector.service "$destdir/etc/systemd/system/multi-user.target.wants/vector.service"
+  - uses: license/install
+    with:
+      license: LICENSE NOTICE LICENSE-3rdparty.csv
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      packages:
+        - os-release=3.24.2-r0
+        - busybox=1.37.0-r31
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/vector /usr/libexec/vector/vector
+        files: /etc/vector/osimage.yaml /usr/lib/systemd/system/vector.service /usr/share/licenses/vector/LICENSE /usr/share/licenses/vector/NOTICE /usr/share/licenses/vector/LICENSE-3rdparty.csv
+    - uses: test/version
+    - name: Config validates
+      runs: |
+        vector validate --no-environment /etc/vector/osimage.yaml
+    - name: Unit runs the launcher
+      runs: |
+        grep -qx 'ExecStart=/usr/bin/vector' /usr/lib/systemd/system/vector.service
+        grep -qx 'Environment=VECTOR_CONFIG_YAML=/etc/vector/osimage.yaml' /usr/lib/systemd/system/vector.service
+        grep -qx 'SupplementaryGroups=systemd-journal' /usr/lib/systemd/system/vector.service
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/vector.service)" = /usr/lib/systemd/system/vector.service
+
+update:
+  enabled: true
+  github:
+    identifier: vectordotdev/vector
+    strip-prefix: v
+    use-tag: true

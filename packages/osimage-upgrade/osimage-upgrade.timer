@@ -3,6 +3,7 @@ Description=Daily osimage upgrade
 
 [Timer]
 OnCalendar=*-*-* 04:00:00
+RandomizedDelaySec=20min
 
 [Install]
 WantedBy=timers.target

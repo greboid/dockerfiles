@@ -1,0 +1,4 @@
+enable systemd-boot-update.service
+enable osimage-boot-count.service
+enable systemd-boot-check-no-failures.service
+enable osimage-runcage-key.service

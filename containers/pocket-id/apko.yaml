@@ -4,15 +4,16 @@ archs:
 contents:
   keyring:
     - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+    - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
   repositories:
-    - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
   packages:
-    - ca-certificates-bundle=20261020-r4
+    - ca-certificates-bundle=20261020-r11
     - tzdata=2026f-r0
-    - os-release=3.24.2-r0
-    - pocket-id=2.19.3-r2
-    - secret-env=0.1.0-r2
+    - os-release=3.25.0-r0
+    - pocket-id=3.0.0-r0
+    - secret-env=0.2.0-r9
 
 accounts:
   run-as: 65532:65532
@@ -32,6 +33,15 @@ paths:
     uid: 65532
     gid: 65532
     recursive: true
+  - path: /cache
+    type: directory
+    permissions: 0o755
+    uid: 65532
+    gid: 65532
+    recursive: true
+
+environment:
+  CACHE_PATH: /cache
 
 entrypoint:
   command: /usr/bin/pocket-id

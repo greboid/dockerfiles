@@ -1,0 +1,84 @@
+package:
+  name: containerboot
+  version: 1.106.4
+  epoch: 5
+  description: Tailscale container entrypoint
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: BSD-3-Clause
+  dependencies:
+    runtime:
+      - ca-certificates-bundle=20261020-r11
+      - tzdata=2026f-r0
+      - secret-env=0.2.0-r9
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
+
+pipeline:
+  - uses: git-checkout
+    with:
+      expected-commit: 495fc46e0376ace00c2c941cafd9d43a7be01e73
+      repository: https://github.com/tailscale/tailscale
+      tag: v${{package.version}}
+  - uses: go/build
+    with:
+      packages: ./cmd/containerboot
+      output: containerboot
+      static: "true"
+      ldflags: -X tailscale.com/version.longStamp=${{package.version}} -X tailscale.com/version.shortStamp=${{package.version}}
+  - uses: license/install
+  - uses: go/credits
+    with:
+      skip-missing: "true"
+  - uses: secret-env/wrap
+    with:
+      name: containerboot
+      config: secret-env/containerboot.conf
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/containerboot
+        files: /usr/share/licenses/containerboot/LICENSE /usr/share/licenses/containerboot/CREDITS
+    - name: Rejects invalid configuration
+      runs: |
+        out=$(TS_USERSPACE=true TS_DEST_IP=192.0.2.1 /usr/libexec/secret-env/containerboot 2>&1 || true)
+        echo "$out" | grep -q "TS_DEST_IP is not supported with TS_USERSPACE"
+    - name: Runs through secret-env
+      runs: |
+        test "$(readlink /usr/bin/containerboot)" = /usr/bin/secret-env
+        test -x /usr/libexec/secret-env/containerboot
+        grep -qx 'path = /usr/libexec/secret-env/containerboot' /etc/secret-env/containerboot.conf
+
+update:
+  enabled: true
+  github:
+    identifier: tailscale/tailscale
+    strip-prefix: v

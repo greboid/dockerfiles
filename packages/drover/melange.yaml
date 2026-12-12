@@ -1,7 +1,7 @@
 package:
   name: drover
-  version: 0.0.20
-  epoch: 0
+  version: 0.0.56
+  epoch: 1
   description: Moves singleton Docker Compose projects between hosts
   target-architecture:
     - x86_64
@@ -12,33 +12,31 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - docker-cli=29.9.3-r1
-      - docker-cli-compose=5.7.2-r0
-      - git=2.54.1-r0
-      - rsync=3.5.2-r1
-      - tailscale=1.104.7-r2
+      # Only the LocalAPI socket is used; web.serve needs unix: serve proxies (1.106+).
+      - cmd:tailscaled
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
 
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 0ca3d9d8eb71c5c5eaa40dc48fbff6899273a287
+      expected-commit: 10c5fc8eb7e8c8e0abb68ba5aebe47c7de13fe10
       repository: https://git.mouse-lake.ts.net/private/drover
       tag: v${{package.version}}
   - uses: go/build
@@ -46,11 +44,27 @@ pipeline:
       packages: ./
       output: drover
       static: "true"
-  - name: Install the systemd unit
+  - name: Install the systemd units
     runs: |
+      destdir="${{targets.destdir}}"
+      # Also bump the protocol level for incompatible peer or integration changes.
+      state_format=$(sed -n 's/^const stateFormat = \([0-9][0-9]*\)$/\1/p' internal/drover/compat.go)
+      case "$state_format" in ''|*[!0-9]*) echo 'unknown Drover state format' >&2; exit 1 ;; esac
+      mkdir -p "$destdir/usr/libexec/drover"
+      printf 'protocol=1\nstate=%s\n' "$state_format" > "$destdir/usr/libexec/drover/live-abi"
       install -Dm644 deploy/systemd/drover.service "${{targets.destdir}}/usr/lib/systemd/system/drover.service"
+      install -Dm644 deploy/systemd/drover-plugin.service "${{targets.destdir}}/usr/lib/systemd/system/drover-plugin.service"
       mkdir -p "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants"
       ln -s /usr/lib/systemd/system/drover.service "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/drover.service"
+      install -Dm644 files/docker-drover.conf "${{targets.destdir}}/usr/lib/systemd/system/docker.service.d/drover.conf"
+      install -Dm644 files/config.yml "${{targets.destdir}}/etc/drover/config.yml"
+  - uses: osimage/live
+    with:
+      executable: usr/bin/drover
+      units: drover-plugin.service drover.service
+      fixed: usr/libexec/drover/live-abi usr/lib/systemd/system/docker.service.d/drover.conf
+      configs: etc/drover/config.yml
+      probe: /usr/bin/drover live-probe
   - uses: license/install
   - uses: go/credits
 
@@ -58,26 +72,37 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
-        executables: /usr/bin/drover
-        files: /usr/share/licenses/drover/LICENSE /usr/share/licenses/drover/CREDITS /usr/lib/systemd/system/drover.service
+        executables: /usr/bin/drover /usr/libexec/drover/drover
+        files: /usr/libexec/drover/live-abi /usr/share/osimage-upgrade/live/drover.json /usr/share/licenses/drover/LICENSE /usr/share/licenses/drover/CREDITS /usr/lib/systemd/system/drover.service /usr/lib/systemd/system/drover-plugin.service
     - name: Prints usage
       runs: |
         out=$(/usr/bin/drover 2>&1 || true)
         echo "$out" | grep -q "move STACK"
+    - name: Ships the live update probe
+      runs: |
+        out=$(/usr/bin/drover live-probe 2>&1 || true)
+        echo "$out" | grep -q "usage: drover live-probe UNIT PID"
     - name: Unit runs the daemon
       runs: |
         grep -qx 'ExecStart=/usr/bin/drover daemon' /usr/lib/systemd/system/drover.service
         grep -qx 'EnvironmentFile=-/var/drover/drover.env' /usr/lib/systemd/system/drover.service
         test "$(readlink /etc/systemd/system/multi-user.target.wants/drover.service)" = /usr/lib/systemd/system/drover.service
+        grep -qx 'ExecStart=/usr/bin/drover plugin' /usr/lib/systemd/system/drover-plugin.service
+    - name: Site config is live-updatable through /etc
+      runs: |
+        test "$(readlink /etc/drover/config.yml)" = /run/osimage-upgrade/drover/dir/config.yml
+        grep -qx '  url: https://git.mouse-lake.ts.net/servers/stacks.git' /usr/libexec/drover/config.yml
+        grep -qx '  serve: true' /usr/libexec/drover/config.yml
+        grep -q '"configs":\["usr/libexec/drover/config.yml"\]' /usr/share/osimage-upgrade/live/drover.json
 
 update:
   enabled: true

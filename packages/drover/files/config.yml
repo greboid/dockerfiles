@@ -1,0 +1,7 @@
+git:
+  url: https://git.mouse-lake.ts.net/servers/stacks.git
+notify:
+  url: https://wh.g5d.uk/drover
+  channel: "#containers"
+web:
+  serve: true

@@ -45,7 +45,7 @@ outputs:
     description: The SHA that was pushed (HEAD after any rebase)
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/git-try-push:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-git-try-push:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

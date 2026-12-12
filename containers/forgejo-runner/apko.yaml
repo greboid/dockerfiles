@@ -4,21 +4,22 @@ archs:
 contents:
   keyring:
     - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+    - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
   repositories:
-    - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-    - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
   packages:
-    - ca-certificates-bundle=20261020-r4
+    - ca-certificates-bundle=20261020-r11
     - tzdata=2026f-r0
-    - os-release=3.24.2-r0
-    - forgejo-runner=13.2.2-r1
-    - secret-env=0.1.0-r2
-    - buildah=1.46.1-r2
-    - fuse-overlay-storage-conf=1.0.0-r0
-    - git=2.54.1-r0
+    - os-release=3.25.0-r0
+    - forgejo-runner=13.3.0-r4
+    - secret-env=0.2.0-r9
+    - buildah=1.46.1-r10
+    - fuse-overlay-storage-conf=1.0.0-r5
+    - git=2.56.1-r0
     - fuse-overlayfs=1.18-r0
-    - gnupg=2.4.9-r1
+    - gnupg=2.5.22-r0
 
 accounts:
   run-as: 65532:65532

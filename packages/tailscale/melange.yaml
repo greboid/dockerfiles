@@ -1,8 +1,8 @@
 package:
   name: tailscale
-  version: 1.104.7
-  epoch: 3
-  description: Tailscale daemon, CLI and container entrypoint (userspace networking)
+  version: 1.106.4
+  epoch: 7
+  description: Tailscale daemon and CLI (userspace networking)
   target-architecture:
     - x86_64
   copyright:
@@ -12,24 +12,23 @@ package:
       license: BSD-3-Clause
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
-      - tzdata=2026f-r0
-      - secret-env=0.2.0-r0
+      - ca-certificates-bundle=20261020-r11
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
 
 vars:
   runtime-dirs: /var/lib/tailscale
@@ -37,9 +36,12 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: cbc74fe48ef1b1649f69a4d9a602319427e25102
+      expected-commit: 495fc46e0376ace00c2c941cafd9d43a7be01e73
       repository: https://github.com/tailscale/tailscale
       tag: v${{package.version}}
+  - uses: patch
+    with:
+      patches: patches/001-stderr-level-prefix.patch
   - uses: go/build
     with:
       packages: ./cmd/tailscaled
@@ -52,11 +54,6 @@ pipeline:
       output: tailscale
       static: "true"
       ldflags: -X tailscale.com/version.longStamp=${{package.version}} -X tailscale.com/version.shortStamp=${{package.version}}
-  - uses: go/build
-    with:
-      packages: ./cmd/containerboot
-      output: containerboot
-      static: "true"
   - uses: dirs
     with:
       dirs: /var/lib/tailscale
@@ -66,34 +63,39 @@ pipeline:
   - name: copy the systemd unit
     runs: |
       install -Dm644 tailscaled.service ${{targets.destdir}}/usr/lib/systemd/system/tailscaled.service
+      install -Dm644 tailscaled.preset ${{targets.destdir}}/usr/lib/systemd/system-preset/50-tailscale.preset
+      mkdir -p ${{targets.destdir}}/etc/systemd/system/multi-user.target.wants
+      ln -s /usr/lib/systemd/system/tailscaled.service ${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/tailscaled.service
+  - uses: osimage/live
+    with:
+      executable: usr/bin/tailscaled usr/bin/tailscale
+      units: tailscaled.service
+      fixed: usr/lib/tmpfiles.d/tailscale.conf
+      check: --version
+      probe: unix:/run/tailscale/tailscaled.sock
   - uses: license/install
   - uses: go/credits
     with:
       skip-missing: "true"
-  - uses: secret-env/wrap
-    with:
-      name: containerboot
-      config: secret-env/containerboot.conf
 test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
-        executables: /usr/bin/tailscaled /usr/bin/tailscale /usr/bin/containerboot
-        files: /usr/share/licenses/tailscale/LICENSE /usr/share/licenses/tailscale/CREDITS /usr/lib/tmpfiles.d/tailscale.conf /usr/lib/systemd/system/tailscaled.service
+        executables: /usr/bin/tailscaled /usr/bin/tailscale /usr/libexec/tailscale/tailscaled /usr/libexec/tailscale/tailscale
+        files: /usr/share/osimage-upgrade/live/tailscale.json /usr/share/licenses/tailscale/LICENSE /usr/share/licenses/tailscale/CREDITS /usr/lib/tmpfiles.d/tailscale.conf /usr/lib/systemd/system/tailscaled.service
         dirs: ${{vars.runtime-dirs}}
-    - name: Runs through secret-env
+    - name: Service is enabled
       runs: |
-        test "$(readlink /usr/bin/containerboot)" = /usr/bin/secret-env
-        test -x /usr/libexec/containerboot.real
-        grep -qx 'path = /usr/libexec/containerboot.real' /etc/secret-env/containerboot.conf
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/tailscaled.service)" = /usr/lib/systemd/system/tailscaled.service
+        test -f /usr/lib/systemd/system-preset/50-tailscale.preset
 update:
   enabled: true
   github:

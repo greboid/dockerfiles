@@ -1,6 +1,6 @@
 package:
   name: go
-  version: 1.27.4
+  version: 1.27.5
   epoch: 1
   description: Source-built Go toolchain at the legacy /usr/local/go path
   options:
@@ -15,34 +15,36 @@ package:
       license: BSD-3-Clause
   dependencies:
     runtime:
-      - busybox=1.37.0-r31
-      - busybox-binsh=1.37.0-r31
-      - ca-certificates-bundle=20261020-r4
+      - busybox=1.38.0-r9
+      - busybox-binsh=1.38.0-r9
+      - ca-certificates-bundle=20261020-r11
       - binutils=2.45.1-r1
-      - gcc=15.2.0-r5
-      - git=2.54.1-r0
-      - libgcc-static=15.2.0-r5
-      - musl=1.2.6-r3
-      - musl-dev=1.2.6-r3
+      - gcc=15.2.0-r9
+      - git=2.56.1-r0
+      - libgcc-static=15.2.0-r9
+      - musl=1.2.6-r7
+      - musl-dev=1.2.6-r7
       - patch=2.8.1-r0
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - "@ac https://dl-cdn.alpinelinux.org/alpine/v3.25/community"
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates-bundle=20261020-r4
-      - bash=5.3.9-r1
+      - busybox=1.38.0-r9
+      - ca-certificates-bundle=20261020-r11
+      - bash=5.3.9-r2
       - binutils=2.45.1-r1
-      - os-release=3.24.2-r0
-      - gcc=15.2.0-r5
-      - musl-dev=1.2.6-r3
-      - go=1.26.10-r0
+      - os-release=3.25.0-r0
+      - gcc=15.2.0-r9
+      - musl-dev=1.2.6-r7
+      - go=1.27.5-r0@ac
   environment:
     SOURCE_DATE_EPOCH: "0"
     GOTELEMETRY: "off"
@@ -53,7 +55,7 @@ pipeline:
   - uses: fetch
     with:
       uri: https://golang.org/dl/go${{package.version}}.src.tar.gz
-      expected-sha256: 73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099
+      expected-sha256: 72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779
   - name: Bootstrap the pinned source toolchain
     runs: |
       bootstrap="$(go env GOROOT)"
@@ -77,10 +79,10 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
+        - os-release=3.25.0-r0
     environment:
       PATH: /go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       GOPATH: /go

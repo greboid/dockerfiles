@@ -1,8 +1,8 @@
 package:
   name: osimage-config
-  version: 1.0.0
-  epoch: 42
-  description: OS configuration for osimage bootc images (baked systemd enablement, boot kargs, boot assessment)
+  version: 2.0.0
+  epoch: 4
+  description: OS configuration for osimage bootc images (site policy and baked systemd enablement)
   target-architecture:
     - x86_64
   copyright:
@@ -13,28 +13,28 @@ package:
     replaces:
       - alpine-baselayout
     runtime:
-      - busybox-binsh=1.37.0-r31
+      - busybox-binsh=1.38.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - os-release=3.24.2-r0
-      - busybox=1.37.0-r31
+      - os-release=3.25.0-r0
+      - busybox=1.38.0-r9
 
 pipeline:
   - name: Install the osimage configuration tree
     runs: |
       cp -a tree/. "${{targets.destdir}}/"
-      chmod 0750 "${{targets.destdir}}/etc/doas.d"
 
   - name: Bake the systemd enablement symlinks
     runs: |
       d="${{targets.destdir}}/etc/systemd/system"
-      mkdir -p "$d/boot-complete.target.requires"
       mkdir -p "$d/bootc-status-updated-onboot.target.wants"
       mkdir -p "$d/bootc-status-updated.target.wants"
       mkdir -p "$d/getty.target.wants"
@@ -46,7 +46,6 @@ pipeline:
       mkdir -p "$d/systemd-journald.service.wants"
       ln -s /usr/lib/systemd/system/getty@.service "$d/autovt@.service"
       ln -s /usr/lib/systemd/system/tmp.mount "$d/local-fs.target.wants/tmp.mount"
-      ln -s /usr/lib/systemd/system/systemd-boot-check-no-failures.service "$d/boot-complete.target.requires/systemd-boot-check-no-failures.service"
       ln -s /usr/lib/systemd/system/bootc-publish-rhsm-facts.service "$d/bootc-status-updated-onboot.target.wants/bootc-publish-rhsm-facts.service"
       ln -s /usr/lib/systemd/system/bootc-publish-rhsm-facts.service "$d/bootc-status-updated.target.wants/bootc-publish-rhsm-facts.service"
       ln -s /usr/lib/systemd/system/systemd-networkd.service "$d/dbus-org.freedesktop.network1.service"
@@ -57,11 +56,6 @@ pipeline:
       ln -s /usr/lib/systemd/system/systemd-hostnamed.service "$d/dbus-org.freedesktop.hostname1.service"
       ln -s /usr/lib/systemd/system/systemd-timedated.service "$d/dbus-org.freedesktop.timedate1.service"
       ln -s /usr/lib/systemd/system/getty@.service "$d/getty.target.wants/getty@tty1.service"
-      ln -s /usr/lib/systemd/system/osimage-boot-count.service "$d/multi-user.target.wants/osimage-boot-count.service"
-      ln -s /usr/lib/systemd/system/tailscaled.service "$d/multi-user.target.wants/tailscaled.service"
-      ln -s /usr/lib/systemd/system/docker.service "$d/multi-user.target.wants/docker.service"
-      ln -s /usr/lib/systemd/system/docker.socket "$d/sockets.target.wants/docker.socket"
-      ln -s /usr/lib/systemd/system/compose-sops-key.service "$d/multi-user.target.wants/compose-sops-key.service"
       ln -s /usr/lib/systemd/system/remote-fs.target "$d/multi-user.target.wants/remote-fs.target"
       ln -s /usr/lib/systemd/system/systemd-networkd.service "$d/multi-user.target.wants/systemd-networkd.service"
       ln -s /usr/lib/systemd/system/systemd-networkd-wait-online.service "$d/network-online.target.wants/systemd-networkd-wait-online.service"
@@ -84,8 +78,6 @@ pipeline:
       ln -s /usr/lib/systemd/system/systemd-storage-block.socket "$d/sockets.target.wants/systemd-storage-block.socket"
       ln -s /usr/lib/systemd/system/systemd-storage-fs.socket "$d/sockets.target.wants/systemd-storage-fs.socket"
       ln -s /usr/lib/systemd/system/systemd-sysupdate-notify-bootctl.socket "$d/sockets.target.wants/systemd-sysupdate-notify-bootctl.socket"
-      ln -s /usr/lib/systemd/system/systemd-boot-clear-sysfail.service "$d/sysinit.target.wants/systemd-boot-clear-sysfail.service"
-      ln -s /usr/lib/systemd/system/systemd-boot-update.service "$d/sysinit.target.wants/systemd-boot-update.service"
       ln -s /usr/lib/systemd/system/systemd-network-generator.service "$d/sysinit.target.wants/systemd-network-generator.service"
       ln -s /usr/lib/systemd/system/systemd-resolved.service "$d/sysinit.target.wants/systemd-resolved.service"
       ln -s /usr/lib/systemd/system/systemd-timesyncd.service "$d/sysinit.target.wants/systemd-timesyncd.service"
@@ -102,51 +94,16 @@ pipeline:
       test -f "$resolv" && test ! -L "$resolv"
       head -n 1 "$resolv" | grep -q '^#.*systemd-resolved'
       test "$(grep '^nameserver ' "$resolv")" = 'nameserver 127.0.0.53'
-      test -f "${{targets.destdir}}/etc/profile.d/osimage-prompt.sh"
-      test -f "${{targets.destdir}}/etc/machine-id" && test ! -s "${{targets.destdir}}/etc/machine-id"
       test "$(cat "${{targets.destdir}}/usr/lib/osimage/etc-seed/hostname")" = osimage
       ! grep -q '/etc/hostname' "${{targets.destdir}}/usr/lib/tmpfiles.d/osimage.conf"
-      grep -q '^ConditionPathExists=!/var/lib/osimage/etc/machine-id$' "${{targets.destdir}}/usr/lib/systemd/system/systemd-machine-id-commit.service.d/osimage-state.conf"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.login1.service")" = /usr/lib/systemd/system/systemd-logind.service
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.hostname1.service")" = /usr/lib/systemd/system/systemd-hostnamed.service
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.timedate1.service")" = /usr/lib/systemd/system/systemd-timedated.service
-      test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/tailscaled.service")" = "/usr/lib/systemd/system/tailscaled.service"
-      test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/docker.service")" = "/usr/lib/systemd/system/docker.service"
-      test "$(readlink "${{targets.destdir}}/etc/systemd/system/sockets.target.wants/docker.socket")" = "/usr/lib/systemd/system/docker.socket"
-      grep -q 'console=ttyS0,115200' "${{targets.destdir}}/usr/lib/bootc/kargs.d/10-console.toml"
-      grep -q 'root=gpt-auto' "${{targets.destdir}}/usr/lib/bootc/kargs.d/20-root.toml"
-      grep -q '"panic=10"' "${{targets.destdir}}/usr/lib/bootc/kargs.d/30-panic.toml"
-      grep -q '^kernel.panic = 10$' "${{targets.destdir}}/usr/lib/sysctl.d/50-osimage-panic.conf"
-      grep -q '^RuntimeWatchdogSec=30s$' "${{targets.destdir}}/usr/lib/systemd/system.conf.d/10-osimage-watchdog.conf"
-      grep -q '^DefaultEnvironment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin$' "${{targets.destdir}}/usr/lib/systemd/system.conf.d/20-osimage-path.conf"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/autovt@.service")" = "/usr/lib/systemd/system/getty@.service"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/systemd-networkd.service")" = "/usr/lib/systemd/system/systemd-networkd.service"
-      test "$(stat -c %a "${{targets.destdir}}/etc/doas.d")" = 750
-      grep -q '^permit nopass :wheel cmd tailscale$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit nopass :wheel cmd upgrade$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit nopass :wheel cmd osimage-upgrade$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit nopass :wheel cmd /usr/bin/tailscale$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit nopass :wheel cmd /usr/bin/upgrade$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit nopass :wheel cmd /usr/bin/osimage-upgrade$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^permit setenv { .*ENV=/etc/profile.d/osimage-prompt.sh } :wheel$' "${{targets.destdir}}/etc/doas.d/osimage.conf"
-      grep -q '^auth *sufficient *pam_rssh.so auth_key_file=/etc/osimage/authorized_keys/${user}.keys$' "${{targets.destdir}}/etc/pam.d/doas"
-      test -s "${{targets.destdir}}/etc/osimage/authorized_keys/greboid.keys"
       grep -q '^IPv6AcceptRA=yes$' "${{targets.destdir}}/usr/lib/systemd/network/80-dhcp.network"
-      grep -qx '  url: https://git.mouse-lake.ts.net/servers/stacks.git' "${{targets.destdir}}/etc/drover/config.yml"
-      test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/compose-sops-key.service")" = /usr/lib/systemd/system/compose-sops-key.service
-      test -x "${{targets.destdir}}/usr/libexec/osimage-age-key"
-      grep -q '^ExecStart=/usr/bin/systemd-creds decrypt --name=compose-sops-key /var/drover/age-key.cred /run/compose-sops/age-key.txt$' "${{targets.destdir}}/usr/lib/systemd/system/compose-sops-key.service"
-      grep -qx 'Group=docker' "${{targets.destdir}}/usr/lib/systemd/system/compose-sops-key.service"
-      grep -qx 'Before=docker.service' "${{targets.destdir}}/usr/lib/systemd/system/compose-sops-key.service"
-      grep -qx 'RuntimeDirectoryPreserve=restart' "${{targets.destdir}}/usr/lib/systemd/system/compose-sops-key.service"
-      grep -qx 'COMPOSE_SOPS=/usr/lib/compose-sops/plugin/rootfs/usr/bin/compose-sops' "${{targets.destdir}}/usr/libexec/osimage-age-key"
-      ! grep -qE '^compose-sops ' "${{targets.destdir}}/usr/libexec/osimage-age-key"
-      grep -qx 'COMPOSE_SOPS_DOCUMENTS=/var/drover' "${{targets.destdir}}/etc/compose-sops/plugin.env"
-      grep -qx 'ExecStartPost=/bin/chmod 0640 /run/compose-sops/age-key.txt' "${{targets.destdir}}/usr/lib/systemd/system/compose-sops-key.service"
-      grep -qx 'After=compose-sops-key.service compose-sops-plugin.service' "${{targets.destdir}}/usr/lib/systemd/system/drover.service.d/age-key.conf"
-      grep -qx 'Wants=drover.service' "${{targets.destdir}}/usr/lib/systemd/system/docker.service.d/drover.conf"
-      grep -q '"runcage": { "path": "/usr/bin/runcage" }' "${{targets.destdir}}/etc/docker/daemon.json"
-      grep -qx 'L /run/credstore.encrypted/age-key - - - - /var/lib/osimage/etc/credstore.encrypted/age-key' "${{targets.destdir}}/usr/lib/tmpfiles.d/osimage.conf"
+      grep -qx 'MaxRetentionSec=7day' "${{targets.destdir}}/usr/lib/systemd/journald.conf.d/10-osimage.conf"
+      grep -qx 'Storage=persistent' "${{targets.destdir}}/usr/lib/systemd/journald.conf.d/10-osimage.conf"
 
 test:
   environment:
@@ -155,40 +112,21 @@ test:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
-        - alpine-baselayout=3.7.2-r1
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+        - alpine-baselayout=3.8.0-r0
   pipeline:
     - name: Enablement symlinks and osimage units are in place
       runs: |
-        test -f /etc/machine-id
-        test "$(readlink /etc/systemd/system/multi-user.target.wants/osimage-boot-count.service)" = "/usr/lib/systemd/system/osimage-boot-count.service"
-        test "$(readlink /etc/systemd/system/sysinit.target.wants/systemd-boot-update.service)" = "/usr/lib/systemd/system/systemd-boot-update.service"
         test "$(readlink /etc/systemd/system/sockets.target.wants/systemd-networkd.socket)" = "/usr/lib/systemd/system/systemd-networkd.socket"
         test "$(readlink /etc/systemd/system/bootc-status-updated.target.wants/bootc-publish-rhsm-facts.service)" = "/usr/lib/systemd/system/bootc-publish-rhsm-facts.service"
         test -f /usr/lib/systemd/system-preset/10-osimage.preset
-        test -f /usr/lib/systemd/system/osimage-boot-count.service
         test -f /usr/lib/tmpfiles.d/osimage.conf
         test "$(readlink /etc/systemd/system/local-fs.target.wants/tmp.mount)" = "/usr/lib/systemd/system/tmp.mount"
-    - name: Shared digest parsing covers BLS options and UKI wrappers
-      runs: |
-        . /usr/libexec/osimage-boot-common
-        d=$(mktemp -d)
-        echo 'options root=UUID=x rw composefs.digest=repo:0123456789abcdef extra' \
-          > "$d/type1.conf"
-        test "$(entry_composefs_digest "$d/type1.conf")" = 0123456789abcdef
-        echo 'uki /EFI/Linux/bootc/bootc_composefs-0123456789abcdef.efi' \
-          > "$d/uki.conf"
-        test "$(entry_composefs_digest "$d/uki.conf")" = 0123456789abcdef
-        echo 'efi /EFI/Linux/bootc/bootc_composefs-fedcba9876543210.efi' \
-          > "$d/efi.conf"
-        test "$(entry_composefs_digest "$d/efi.conf")" = fedcba9876543210
-        echo 'uki /EFI/Linux/other-12345678.efi' > "$d/nonbootc.conf"
-        test -z "$(entry_composefs_digest "$d/nonbootc.conf")"
-        rm -rf "$d"
 
 update:
   enabled: false

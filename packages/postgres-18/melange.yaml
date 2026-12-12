@@ -1,7 +1,7 @@
 package:
   name: postgres-18
   version: 18.6
-  epoch: 10
+  epoch: 20
   description: PostgreSQL 18 database server
   target-architecture:
     - x86_64
@@ -12,45 +12,46 @@ package:
       license: PostgreSQL
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - icu-data=78.1-r0
-      - icu-libs=78.1-r0
-      - libcrypto3=3.5.9-r1
-      - libssl3=3.5.9-r1
+      - icu-data-full=78.3-r0
+      - icu-libs=78.3-r0
+      - libcrypto3=3.5.10-r0
+      - libssl3=3.5.10-r0
       - zlib=1.4-r0
       - lz4-libs=1.10.0-r1
       - readline=8.3.3-r1
-      - ncurses-libs=6.6_p20260516-r0
-      - libuuid=2.42.3-r1
+      - ncurses-libs=6.6_p20261114-r0
+      - libuuid=2.42.4-r3
       - musl-locales=0.1.0-r1
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - os-release=3.24.2-r0
-      - gcc=15.2.0-r5
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - os-release=3.25.0-r0
+      - gcc=15.2.0-r9
       - make=4.4.1-r4
-      - musl-dev=1.2.6-r3
-      - linux-headers=7.0.0-r1
+      - musl-dev=1.2.6-r7
+      - linux-headers=7.2.1-r0
       - bison=3.8.2-r3
       - flex=2.6.4-r8
-      - icu-dev=78.1-r0
-      - openssl-dev=3.5.9-r1
+      - icu-dev=78.3-r0
+      - openssl-dev=3.5.10-r0
       - readline-dev=8.3.3-r1
-      - util-linux-dev=2.42.3-r1
+      - util-linux-dev=2.42.4-r3
       - zlib-dev=1.4-r0
-      - perl=5.42.3-r0
+      - perl=5.44.0-r0
 
 vars:
   runtime-dirs: /var/lib/postgresql/data
@@ -92,20 +93,20 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
-        - icu-data=78.1-r0
-        - icu-libs=78.1-r0
-        - libcrypto3=3.5.9-r1
-        - libssl3=3.5.9-r1
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+        - icu-data-full=78.3-r0
+        - icu-libs=78.3-r0
+        - libcrypto3=3.5.10-r0
+        - libssl3=3.5.10-r0
         - zlib=1.4-r0
         - lz4-libs=1.10.0-r1
         - readline=8.3.3-r1
-        - ncurses-libs=6.6_p20260516-r0
-        - libuuid=2.42.3-r1
+        - ncurses-libs=6.6_p20261114-r0
+        - libuuid=2.42.4-r3
   pipeline:
     - uses: test/paths
       with:
@@ -115,8 +116,8 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/entry.sh)" = /usr/bin/secret-env
-        test -x /usr/libexec/entry.sh.real
-        grep -qx 'path = /usr/libexec/entry.sh.real' /etc/secret-env/entry.sh.conf
+        test -x /usr/libexec/secret-env/entry.sh
+        grep -qx 'path = /usr/libexec/secret-env/entry.sh' /etc/secret-env/entry.sh.conf
 update:
   enabled: true
   release-monitor:

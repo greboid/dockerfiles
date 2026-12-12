@@ -1,0 +1,87 @@
+package:
+  name: docker-cli-compose
+  version: 5.8.1
+  epoch: 9
+  description: Docker Compose CLI plugin
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: Apache-2.0
+  dependencies:
+    runtime:
+      - ca-certificates-bundle=20261020-r11
+      - tzdata=2026f-r0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
+
+pipeline:
+  - uses: git-checkout
+    with:
+      expected-commit: 60046ef6022f64924562cb01806aaee0353ea5a1
+      repository: https://github.com/docker/compose
+      tag: v${{package.version}}
+  - uses: go/build
+    with:
+      packages: ./cmd
+      output: docker-compose
+      install-dir: libexec/docker/cli-plugins
+      static: "true"
+      ldflags: -w -X github.com/docker/compose/v5/internal.Version=v${{package.version}}
+  - uses: osimage/live
+    with:
+      executable: usr/libexec/docker/cli-plugins/docker-compose
+  - name: Link the plugin into PATH
+    runs: |
+      mkdir -p "${{targets.destdir}}/usr/bin"
+      ln -s ../libexec/docker/cli-plugins/docker-compose "${{targets.destdir}}/usr/bin/docker-compose"
+  - uses: license/install
+  - uses: go/credits
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/libexec/docker/cli-plugins/docker-compose /usr/libexec/docker-cli-compose/docker-compose /usr/bin/docker-compose
+        files: /usr/share/osimage-upgrade/live/docker-cli-compose.json /usr/share/licenses/docker-cli-compose/LICENSE /usr/share/licenses/docker-cli-compose/CREDITS
+    - uses: test/version
+      with:
+        executable: /usr/bin/docker-compose
+        flag: version
+        pattern: "Docker Compose version v${{package.version}}"
+    - name: Parses a compose file
+      runs: |
+        mkdir -p /tmp/proj && cd /tmp/proj
+        printf 'services:\n  web:\n    image: nginx:alpine\n' > compose.yaml
+        /usr/bin/docker-compose config --services | grep -qx web
+
+update:
+  enabled: true
+  github:
+    identifier: docker/compose
+    strip-prefix: v
+    use-tag: true

@@ -1,0 +1,26 @@
+name: Install the dependencies of a pnpm workspace.
+
+needs:
+  packages:
+    - busybox
+    - nodejs
+    - npm
+
+inputs:
+  working-directory:
+    description: |
+      Directory containing the workspace's root package.json, whose
+      packageManager field pins the pnpm version. Defaults to the
+      workspace root.
+    default: "."
+
+pipeline:
+  - runs: |
+      # corepack isn't packaged for alpine; install it from npm. It reads
+      # the pnpm version pinned in package.json's packageManager field
+      # (e.g. pnpm@11.22.0).
+      cd ${{inputs.working-directory}}
+      npm rm -g corepack >/dev/null 2>&1 || true
+      npm install -g corepack
+      corepack enable
+      pnpm install --frozen-lockfile

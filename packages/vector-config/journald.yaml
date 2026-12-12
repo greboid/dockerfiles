@@ -1,0 +1,108 @@
+data_dir: /var/lib/vector-journald
+
+sources:
+  journald:
+    type: journald
+
+transforms:
+  shape:
+    type: remap
+    inputs: [journald]
+    source: |
+      .time = del(.timestamp)
+      ._HOSTNAME = del(.host)
+      del(.source_type)
+      del(.__REALTIME_TIMESTAMP)
+      del(.__MONOTONIC_TIMESTAMP)
+      # Fallback severity; a level in the message itself takes precedence.
+      p, e = to_int(string(.PRIORITY) ?? "")
+      if e == null {
+        .level = if p <= 2 { "fatal" } else if p == 3 { "error" } else if p == 4 { "warn" } else if p == 7 { "debug" } else { "info" }
+      }
+  parse:
+    type: remap
+    inputs: [shape]
+    file: /etc/vector/parse.vrl
+
+sinks:
+  victorialogs:
+    type: http
+    inputs: [parse]
+    uri: https://logs.mouse-lake.ts.net/insert/jsonline?_msg_field=message&_time_field=time&_stream_fields=_HOSTNAME,_SYSTEMD_UNIT
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    compression: gzip
+    healthcheck:
+      enabled: false
+    buffer:
+      type: disk
+      max_size: 536870912
+      when_full: block
+
+tests:
+  - name: logrus logfmt from dockerd
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:53:50Z',
+            "message": s'time="2026-12-05T17:53:49.899125022Z" level=error msg="[resolver] failed to query external DNS server" client-addr="udp:127.0.0.1:45352" dns-server="udp:127.0.0.53:53"',
+            "PRIORITY": "6",
+            "_SYSTEMD_UNIT": "docker.service",
+            "SYSLOG_IDENTIFIER": "dockerd",
+            "_PID": "812",
+            "source_type": "journald",
+            "__REALTIME_TIMESTAMP": "1796493230000000",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "[resolver] failed to query external DNS server")
+              assert_eq!(.level, "error")
+              assert_eq!(.time, t'2026-12-05T17:53:49.899125022Z')
+              assert_eq!(._HOSTNAME, "n1")
+              assert_eq!(._SYSTEMD_UNIT, "docker.service")
+              assert!(!exists(.source_type))
+              assert!(!exists(.__REALTIME_TIMESTAMP))
+  - name: plain message uses journald priority
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:53:50Z',
+            "message": "Failed to start foo.service.",
+            "PRIORITY": "3",
+            "_SYSTEMD_UNIT": "init.scope",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Failed to start foo.service.")
+              assert_eq!(.level, "error")
+              assert_eq!(.time, t'2026-12-05T17:53:50Z')
+  - name: missing priority defaults to info
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:53:50Z',
+            "message": "hello",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "info")

@@ -1,0 +1,136 @@
+package main
+
+import (
+	"bytes"
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const fixture = `contents:
+  repositories:
+    - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+  packages:
+    - os-release=3.24.2-r0
+    - sqlite=3.51.1-r2
+`
+
+var now = time.Date(2026, 1, 5, 23, 0, 0, 0, time.UTC)
+
+func writeConfig(t *testing.T, content string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "apko.yaml")
+	if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func env(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+var workflow = map[string]string{
+	"GITHUB_SERVER_URL": "https://git.mouse-lake.ts.net",
+	"GITHUB_REPOSITORY": "containers/sqlite",
+	"ORG_KEY":           "/etc/apk/keys/packages@abc.rsa.pub",
+}
+
+func TestRun(t *testing.T) {
+	cfg := writeConfig(t, fixture)
+	withGH := map[string]string{"GH_USERNAME": "u", "GH_TOKEN": "t"}
+	maps.Copy(withGH, workflow)
+	tests := []struct {
+		name string
+		args []string
+		env  map[string]string
+		want string
+		warn string
+	}{
+		{
+			name: "date tags",
+			args: nil,
+			env:  workflow,
+			want: "apko publish -k /etc/apk/keys/packages@abc.rsa.pub CFG git.mouse-lake.ts.net/containers/sqlite:2026.1.5-alpine3.24 git.mouse-lake.ts.net/containers/sqlite:latest",
+		},
+		{
+			name: "version from pin",
+			args: []string{"-version-from", "sqlite"},
+			env:  workflow,
+			want: "apko publish -k /etc/apk/keys/packages@abc.rsa.pub CFG git.mouse-lake.ts.net/containers/sqlite:3.51.1-alpine3.24 git.mouse-lake.ts.net/containers/sqlite:latest",
+		},
+		{
+			name: "mirror with credentials",
+			args: []string{"-mirror", "ghcr.io/greboid/dockerfiles/"},
+			env:  withGH,
+			want: "apko publish -k /etc/apk/keys/packages@abc.rsa.pub CFG git.mouse-lake.ts.net/containers/sqlite:2026.1.5-alpine3.24 git.mouse-lake.ts.net/containers/sqlite:latest ghcr.io/greboid/dockerfiles/sqlite:2026.1.5-alpine3.24 ghcr.io/greboid/dockerfiles/sqlite:latest",
+		},
+		{
+			name: "mirror without credentials",
+			args: []string{"-mirror", "ghcr.io/greboid/dockerfiles"},
+			env:  workflow,
+			want: "apko publish -k /etc/apk/keys/packages@abc.rsa.pub CFG git.mouse-lake.ts.net/containers/sqlite:2026.1.5-alpine3.24 git.mouse-lake.ts.net/containers/sqlite:latest",
+			warn: "skipping ghcr.io/greboid/dockerfiles mirror",
+		},
+		{
+			name: "build",
+			args: []string{"-build"},
+			env:  workflow,
+			want: "apko build -k /etc/apk/keys/packages@abc.rsa.pub CFG sqlite:pr image.tar",
+		},
+		{
+			name: "no key",
+			args: []string{"-image", "example.com/a/b"},
+			env:  map[string]string{},
+			want: "apko publish CFG example.com/a/b:2026.1.5-alpine3.24 example.com/a/b:latest",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			args := append([]string{"-n", "-config", cfg}, tt.args...)
+			if code := run(args, env(tt.env), now, &stdout, &stderr); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr.String())
+			}
+			want := strings.ReplaceAll(tt.want, "CFG", cfg) + "\n"
+			if stdout.String() != want {
+				t.Errorf("got  %q\nwant %q", stdout.String(), want)
+			}
+			if tt.warn != "" && !strings.Contains(stderr.String(), tt.warn) {
+				t.Errorf("stderr %q does not contain %q", stderr.String(), tt.warn)
+			}
+		})
+	}
+}
+
+func TestRunErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		config string
+		args   []string
+		env    map[string]string
+		want   string
+	}{
+		{"no workflow env", fixture, nil, map[string]string{}, "pass -image"},
+		{"missing pin", fixture, []string{"-version-from", "redis"}, workflow, "no redis=<version> pin"},
+		{"no release", "contents:\n  repositories: [https://example.com/repo]\n", nil, workflow, "no Alpine release"},
+		{"mixed releases", "contents:\n  repositories:\n    - https://x/alpine/v3.23/main\n    - https://x/alpine/v3.24/main\n", nil, workflow, "mix Alpine releases"},
+		{"positional argument", fixture, []string{"extra"}, workflow, "usage:"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			args := append([]string{"-n", "-config", writeConfig(t, tt.config)}, tt.args...)
+			if code := run(args, env(tt.env), now, &stdout, &stderr); code == 0 {
+				t.Fatalf("exit 0, stdout %q", stdout.String())
+			}
+			if !strings.Contains(stderr.String(), tt.want) {
+				t.Errorf("stderr %q does not contain %q", stderr.String(), tt.want)
+			}
+		})
+	}
+}

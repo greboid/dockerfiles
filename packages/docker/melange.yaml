@@ -1,0 +1,189 @@
+package:
+  name: docker
+  version: 29.10.2
+  epoch: 0
+  description: Docker Engine and CLI
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: Apache-2.0
+  dependencies:
+    runtime:
+      - docker-engine=${{package.full-version}}
+      - docker-cli=${{package.full-version}}
+      - docker-cli-buildx=0.39.1-r0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - bash=5.3.9-r2
+      - btrfs-progs-dev=7.3-r0
+      - build-base=0.5-r4
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - coreutils=9.11-r3
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - libseccomp-dev=2.6.2-r0
+      - linux-headers=7.2.1-r0
+      - nftables-dev=1.1.7-r1
+      - os-release=3.25.0-r0
+      - pkgconf=3.0.11-r0
+
+pipeline:
+  - uses: git-checkout
+    with:
+      expected-commit: d47b4722349508a1cdad9fe684a649feedec33de
+      repository: https://github.com/moby/moby
+      tag: docker-v${{package.version}}
+      destination: moby
+  - uses: git-checkout
+    with:
+      expected-commit: 57d3ebd50e85d419aea23dcbab0d012e0863e930
+      repository: https://github.com/docker/cli
+      tag: v${{package.version}}
+      destination: cli
+  - name: Build the engine
+    runs: |
+      cd moby
+      export CGO_ENABLED=1 AUTO_GOPATH=1 DISABLE_WARN_OUTSIDE_CONTAINER=1
+      GOPATH="$PWD/src" VERSION="${{package.version}}" \
+        DOCKER_GITCOMMIT="$(git rev-parse HEAD)" DOCKER_BUILDTAGS=seccomp \
+        hack/make.sh dynbinary
+  - name: Build the CLI
+    runs: |
+      cd cli
+      export CGO_ENABLED=1 DISABLE_WARN_OUTSIDE_CONTAINER=1
+      export GOPATH="$PWD/gopath"
+      mkdir -p "$GOPATH/src/github.com/docker"
+      ln -sfn "$PWD" "$GOPATH/src/github.com/docker/cli"
+      LDFLAGS="" make VERSION="${{package.version}}" GITCOMMIT="$(git rev-parse HEAD)" dynbinary
+  - name: Install
+    runs: |
+      d="${{targets.destdir}}"
+      install -Dm755 cli/build/docker "$d/usr/bin/docker"
+      install -Dm755 -t "$d/usr/bin" \
+        moby/bundles/dynbinary-daemon/dockerd \
+        moby/bundles/dynbinary-daemon/docker-proxy
+      ln -s /sbin/tini-static "$d/usr/bin/docker-init"
+      install -Dm644 -t "$d/usr/lib/systemd/system" \
+        moby/contrib/init/systemd/docker.service \
+        moby/contrib/init/systemd/docker.socket
+  - uses: license/install
+    with:
+      license: moby/LICENSE moby/NOTICE
+
+subpackages:
+  - name: docker-engine
+    description: Docker Engine (dockerd)
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+        - containerd=2.4.3-r0
+        - iptables=1.8.13-r0
+        - tini-static=0.19.0-r3
+    pipeline:
+      - runs: |
+          mkdir -p "${{targets.subpkgdir}}/usr/bin"
+          for f in dockerd docker-proxy docker-init; do
+            mv "${{targets.destdir}}/usr/bin/$f" "${{targets.subpkgdir}}/usr/bin/"
+          done
+          install -Dm644 files/daemon.json "${{targets.subpkgdir}}/etc/docker/daemon.json"
+          mkdir -p "${{targets.subpkgdir}}/usr/lib"
+          mv "${{targets.destdir}}/usr/lib/systemd" "${{targets.subpkgdir}}/usr/lib/"
+          rmdir "${{targets.destdir}}/usr/lib"
+          install -Dm644 files/docker.preset "${{targets.subpkgdir}}/usr/lib/systemd/system-preset/50-docker.preset"
+          w="${{targets.subpkgdir}}/etc/systemd/system"
+          mkdir -p "$w/multi-user.target.wants" "$w/sockets.target.wants"
+          ln -s /usr/lib/systemd/system/docker.service "$w/multi-user.target.wants/docker.service"
+          ln -s /usr/lib/systemd/system/docker.socket "$w/sockets.target.wants/docker.socket"
+      - uses: osimage/live
+        with:
+          executable: usr/bin/dockerd usr/bin/docker-proxy
+          units: docker.socket docker.service
+          configs: etc/docker/daemon.json
+          check: --version
+  - name: docker-cli
+    description: Docker CLI
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          mkdir -p "${{targets.subpkgdir}}/usr/bin"
+          mv "${{targets.destdir}}/usr/bin/docker" "${{targets.subpkgdir}}/usr/bin/"
+          rmdir "${{targets.destdir}}/usr/bin"
+      - uses: osimage/live
+        with:
+          executable: usr/bin/docker
+          check: --version
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/docker /usr/bin/dockerd /usr/bin/docker-proxy /usr/bin/docker-init /usr/libexec/docker-engine/dockerd /usr/libexec/docker-engine/docker-proxy /usr/libexec/docker-cli/docker
+        files: /usr/share/licenses/docker/LICENSE /usr/lib/systemd/system/docker.service /usr/lib/systemd/system/docker.socket /usr/share/osimage-upgrade/live/docker-engine.json /usr/share/osimage-upgrade/live/docker-cli.json
+    - uses: test/version
+      with:
+        executable: /usr/bin/docker
+        flag: --version
+        pattern: "Docker version ${{package.version}}, build "
+    - uses: test/version
+      with:
+        executable: /usr/bin/dockerd
+        flag: --version
+        pattern: "Docker version ${{package.version}}, build "
+    - name: Accepts the jobs extension in daemon.json
+      runs: |
+        printf '{"extensions":{"enable":["org.mobyproject.jobs.v0"]}}' > /tmp/daemon.json
+        dockerd --validate --config-file /tmp/daemon.json 2>&1 | grep -qx 'configuration OK'
+    - name: daemon.json enables runcage, jobs and live-restore
+      runs: |
+        c=/usr/libexec/docker-engine/daemon.json
+        dockerd --validate --config-file "$c" 2>&1 | grep -qx 'configuration OK'
+        grep -q '"runcage": { "path": "/usr/bin/runcage" }' "$c"
+        grep -q '"live-restore": true' "$c"
+        test "$(readlink /etc/docker/daemon.json)" = /run/osimage-upgrade/docker-engine/dir/daemon.json
+        grep -q '"configs":\["usr/libexec/docker-engine/daemon.json"\]' /usr/share/osimage-upgrade/live/docker-engine.json
+    - name: docker-engine enables the socket and service
+      runs: |
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/docker.service)" = /usr/lib/systemd/system/docker.service
+        test "$(readlink /etc/systemd/system/sockets.target.wants/docker.socket)" = /usr/lib/systemd/system/docker.socket
+        test -f /usr/lib/systemd/system-preset/50-docker.preset
+    - name: docker-engine is live-updatable with docker-proxy
+      runs: |
+        grep -q '"helpers":\["usr/libexec/docker-engine/docker-proxy"\]' /usr/share/osimage-upgrade/live/docker-engine.json
+        grep -q '"units":\["docker.socket","docker.service"\]' /usr/share/osimage-upgrade/live/docker-engine.json
+    - name: docker-init resolves to tini
+      runs: |
+        /usr/bin/docker-init --version | grep -q tini
+
+update:
+  enabled: true
+  github:
+    identifier: moby/moby
+    strip-prefix: docker-v
+    use-tag: true

@@ -1,0 +1,17 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: build
+
+jobs:
+  ci:
+    enable-openid-connect: true
+    uses: containers/common/.forgejo/workflows/build.yml@master
+    with:
+      version-from: action-git-commit
+    secrets: inherit

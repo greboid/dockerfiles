@@ -2,12 +2,14 @@
 
 Checks out a git repository into the workspace. Defaults to the workflow's repository and ref.
 
+When the ref is a tag, that tag is also created locally, whatever the `fetch-depth`.
+
 ## Inputs
 
 | Input         | Default             | Description                                      |
 | ------------- | ------------------- | ------------------------------------------------ |
 | `repository`  | this repository     | Repository to check out (`owner/name`)           |
-| `ref`         | the workflow ref    | Branch, tag or SHA to check out                  |
+| `ref`         | the workflow ref    | Branch, tag or SHA to check out; the default branch if `repository` is another repository |
 | `token`       | `GITHUB_TOKEN`      | Access token                                     |
 | `username`    | `GITHUB_ACTOR`      | Username for the token                           |
 | `path`        | `.`                 | Directory to check out into                      |

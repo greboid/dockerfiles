@@ -1,0 +1,15 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths: [release.yaml]
+  workflow_dispatch:
+
+jobs:
+  ci:
+    enable-openid-connect: true
+    uses: packages/common/.forgejo/workflows/bootstrap.yml@main
+    with:
+      publish: true
+    secrets: inherit

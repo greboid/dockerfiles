@@ -1,0 +1,10 @@
+[Match]
+Type=wlan
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
+IgnoreCarrierLoss=3s

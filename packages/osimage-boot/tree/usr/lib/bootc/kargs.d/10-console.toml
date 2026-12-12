@@ -1,0 +1,4 @@
+kargs = [
+  "init=/usr/lib/systemd/systemd",
+  "console=tty0",
+]

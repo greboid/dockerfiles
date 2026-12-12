@@ -1,0 +1,11 @@
+#!/bin/sh
+live=/run/osimage-upgrade/vector/current
+if [ -L "$live" ]; then
+    bin=$(readlink "$live")
+    # The unit's config follows the live generation, which carries its own copy.
+    if [ "$VECTOR_CONFIG_YAML" = /etc/vector/osimage.yaml ]; then
+        export VECTOR_CONFIG_YAML="${bin%/*}/osimage.yaml"
+    fi
+    exec "$bin" "$@"
+fi
+exec /usr/libexec/vector/vector "$@"

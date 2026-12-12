@@ -1,6 +1,6 @@
 package:
   name: os-release
-  version: 3.24.2
+  version: 3.25.0
   epoch: 0
   description: /etc/os-release identification file for container images
   target-architecture:
@@ -15,19 +15,21 @@ environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
+      - alpine-release=3.25.0-r0
+      - busybox
 
 pipeline:
   - name: Write /etc/os-release
-    runs: install -Dm 0644 os-release "${{targets.destdir}}/etc/os-release"
+    runs: install -Dm 0644 /usr/lib/os-release "${{targets.destdir}}/etc/os-release"
   - name: Smoke-check the payload
     runs: |
       test -s "${{targets.destdir}}/etc/os-release"
 update:
   enabled: false
-  exclude-reason: must move in lockstep with the os-release pins across all recipes
+  exclude-reason: package.version follows the Alpine alpine-release pin
+  version-from-apk: alpine-release

@@ -1,7 +1,7 @@
 package:
   name: bailer
-  version: 0.2.0
-  epoch: 8
+  version: 0.3.1
+  epoch: 7
   description: Docker volume backup tool with local and restic backends
   target-architecture:
     - x86_64
@@ -12,25 +12,26 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - restic=0.20.0-r0
-      - secret-env=0.2.0-r0
+      - restic=0.20.0-r7
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - os-release=3.25.0-r0
 
 vars:
   runtime-dirs: /backups
@@ -38,7 +39,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: ed732f7c862e742885d1beeca502d8675e3a5ce7
+      expected-commit: b85261e89fbaf65836ddc3cdf9cec0a7bad88f7c
       repository: https://git.mouse-lake.ts.net/greboid/bailer
       tag: v${{package.version}}
   - uses: go/build
@@ -62,11 +63,11 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
@@ -80,8 +81,8 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/bailer)" = /usr/bin/secret-env
-        test -x /usr/libexec/bailer.real
-        grep -qx 'path = /usr/libexec/bailer.real' /etc/secret-env/bailer.conf
+        test -x /usr/libexec/secret-env/bailer
+        grep -qx 'path = /usr/libexec/secret-env/bailer' /etc/secret-env/bailer.conf
 
 update:
   enabled: true

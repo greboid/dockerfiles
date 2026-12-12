@@ -1,0 +1,17 @@
+[Unit]
+Description=Vector log shipper (journal to VictoriaLogs)
+Wants=tailscaled.service
+After=tailscaled.service
+
+[Service]
+Environment=VECTOR_CONFIG_YAML=/etc/vector/osimage.yaml
+ExecStart=/usr/bin/vector
+ExecReload=/bin/kill -HUP $MAINPID
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+StateDirectory=vector
+Restart=always
+RestartSec=30s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=Ship the systemd journal to VictoriaLogs with Vector
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+ExecStart=/usr/bin/vector --config-yaml /etc/vector/journald.yaml
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+StateDirectory=vector-journald
+Restart=always
+RestartSec=30s
+
+[Install]
+WantedBy=multi-user.target

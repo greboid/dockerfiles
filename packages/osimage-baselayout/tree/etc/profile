@@ -1,0 +1,11 @@
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PAGER=less
+export CHARSET=${CHARSET:-UTF-8}
+export LANG=${LANG:-C.UTF-8}
+export LC_COLLATE=${LC_COLLATE:-C}
+umask 022
+
+for script in /etc/profile.d/*.sh; do
+	[ -r "$script" ] && . "$script"
+done
+unset script

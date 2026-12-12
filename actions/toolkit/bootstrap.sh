@@ -1,76 +1,51 @@
 #!/bin/sh
-# Build the action images locally and push them to the instance registry —
-# the same builds and refs the images workflow (.forgejo/workflows/images.yml)
-# produces on master. Use it to bootstrap the docker:// refs in the action.ymls
-# or to publish images without waiting for CI.
+# Publish the action images by hand from the containers/actions-<name>
+# apko configs, as :latest. Use it when CI cannot build them, e.g. a
+# broken git-checkout or docker-login image blocks the fix.
 #
 # Usage:
-#   ./bootstrap.sh                    # build and push every action image
+#   ./bootstrap.sh                    # publish every action image
 #   ./bootstrap.sh go-build go-test   # just these actions
-#   BUILDER=buildah ./bootstrap.sh    # force a builder (auto: docker, else buildah)
 #
-# Credentials (registry login is skipped when PASSWORD is empty):
-#   REGISTRY=git.mouse-lake.ts.net USERNAME=you PASSWORD=... ./bootstrap.sh
+# Needs a patched apko (plain upstream apko fails against Forgejo), git
+# and openssl. Credentials (login is skipped when PASSWORD is empty):
+#   USERNAME=you PASSWORD=... ./bootstrap.sh
 set -eu
 
-REGISTRY=${REGISTRY:-git.mouse-lake.ts.net}
-REPOSITORY=${REPOSITORY:-actions/toolkit}
-TAG=${TAG:-dev}
+SERVER=${SERVER:-https://git.mouse-lake.ts.net}
+REGISTRY=${SERVER#*://}
+APKO=${APKO:-apko}
 
-# keep in sync with the images workflow and the Makefile images target
-ACTIONS='git-checkout go-setup node-setup apko-changelog docker-login docker-build docker-push go-build go-test go-vet go-lint git-commit git-try-push release'
+ACTIONS='git-checkout go-setup node-setup apko-changelog docker-login docker-build docker-push go-build go-test go-vet go-lint git-commit git-try-push release package-latest'
 
-usage() {
+case ${1:-} in
+-h | --help)
 	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
 	exit 0
-}
-case ${1:-} in
--h | --help) usage ;;
+	;;
 esac
-
 if [ $# -gt 0 ]; then
 	ACTIONS="$*"
 fi
 
-if [ -z "${BUILDER:-}" ]; then
-	if docker info >/dev/null 2>&1; then
-		BUILDER=docker
-	else
-		BUILDER=buildah
-	fi
-fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 
-build() {
-	case $BUILDER in
-	docker) docker build -f "Dockerfile.$1" -t "$REGISTRY/$REPOSITORY/$1:$TAG" . ;;
-	buildah) buildah build -f "Dockerfile.$1" -t "$REGISTRY/$REPOSITORY/$1:$TAG" . ;;
-	esac
-}
-
-push() {
-	case $BUILDER in
-	docker) docker push "$REGISTRY/$REPOSITORY/$1:$TAG" ;;
-	buildah) buildah push "$REGISTRY/$REPOSITORY/$1:$TAG" ;;
-	esac
-}
+# The org index is signed as packages@<sha256 of the DER key>.rsa.pub;
+# apko matches the key by that filename.
+curl -fsSL -o "$work/org.rsa.pub" "$SERVER/api/packages/packages/alpine/key"
+hash=$(openssl pkey -pubin -in "$work/org.rsa.pub" -outform DER | sha256sum | cut -d' ' -f1)
+key="$work/packages@$hash.rsa.pub"
+mv "$work/org.rsa.pub" "$key"
 
 if [ -n "${PASSWORD:-}" ]; then
-	case $BUILDER in
-	docker) printf '%s' "$PASSWORD" | docker login "$REGISTRY" -u "${USERNAME:?USERNAME required with PASSWORD}" --password-stdin ;;
-	buildah) printf '%s' "$PASSWORD" | buildah login "$REGISTRY" -u "${USERNAME:?USERNAME required with PASSWORD}" --password-stdin ;;
-	esac
+	printf '%s' "$PASSWORD" | "$APKO" login "$REGISTRY" -u "${USERNAME:?USERNAME required with PASSWORD}" --password-stdin
 else
-	echo "PASSWORD not set; assuming $REGISTRY is already logged in with $BUILDER" >&2
+	echo "PASSWORD not set; assuming $REGISTRY is already logged in" >&2
 fi
 
-cd "$(dirname "$0")"
 for a in $ACTIONS; do
-	if [ ! -f "Dockerfile.$a" ]; then
-		echo "no Dockerfile.$a; skipping" >&2
-		continue
-	fi
-	echo "== $a: build" >&2
-	build "$a"
-	echo "== $a: push" >&2
-	push "$a"
+	echo "== $a" >&2
+	git clone -q --depth 1 "$SERVER/containers/actions-$a.git" "$work/$a"
+	"$APKO" publish -k "$key" --sbom=false "$work/$a/apko.yaml" "$REGISTRY/containers/actions-$a:latest"
 done

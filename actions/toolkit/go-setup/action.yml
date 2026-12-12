@@ -24,7 +24,7 @@ outputs:
     description: The resolved Go version
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/go-setup:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-go-setup:latest
   args:
     - -go-version=${{ inputs.go-version }}
     - -go-version-file=${{ inputs.go-version-file }}

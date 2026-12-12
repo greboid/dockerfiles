@@ -1,7 +1,7 @@
 package:
   name: immich-ml
   version: 3.4.2
-  epoch: 2
+  epoch: 9
   description: Immich machine-learning server (CPU)
   target-architecture:
     - x86_64
@@ -12,47 +12,48 @@ package:
       license: AGPL-3.0-only
   dependencies:
     runtime:
-      - python3=3.14.10-r2
-      - py3-onnxruntime=1.24.4-r1
-      - py3-opencv=4.12.0-r7
-      - py3-numpy=2.4.6-r0
-      - py3-shapely=2.1.2-r1
-      - py3-watchfiles=1.1.1-r1
-      - py3-websockets=16.0-r1
-      - mimalloc2=2.2.7-r0
-      - protobuf=31.1-r1
+      - python3=3.14.11-r0
+      - py3-onnxruntime=1.30.0-r0
+      - py3-opencv=4.13.0-r1
+      - py3-numpy=2.5.5-r0
+      - py3-shapely=2.2.0-r1
+      - py3-watchfiles=1.3.0-r0
+      - py3-websockets=17.4-r0
+      - mimalloc2=2.5.2-r0
+      - protobuf=31.1-r4
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - os-release=3.24.2-r0
-      - python3=3.14.10-r2
-      - python3-dev=3.14.10-r2
-      - py3-pip=26.1.2-r1
-      - py3-numpy=2.4.6-r0
-      - py3-numpy-dev=2.4.6-r0
-      - py3-onnxruntime=1.24.4-r1
-      - py3-opencv=4.12.0-r7
-      - py3-shapely=2.1.2-r1
-      - py3-watchfiles=1.1.1-r1
-      - py3-websockets=16.0-r1
-      - uv=0.11.19-r2
-      - abseil-cpp-dev=20250814.1-r0
-      - protobuf-dev=31.1-r1
-      - cmake=4.2.3-r0
-      - linux-headers=7.0.0-r1
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - os-release=3.25.0-r0
+      - python3=3.14.11-r0
+      - python3-dev=3.14.11-r0
+      - py3-pip=26.2.1-r1
+      - py3-numpy=2.5.5-r0
+      - py3-numpy-dev=2.5.5-r0
+      - py3-onnxruntime=1.30.0-r0
+      - py3-opencv=4.13.0-r1
+      - py3-shapely=2.2.0-r1
+      - py3-watchfiles=1.3.0-r0
+      - py3-websockets=17.4-r0
+      - uv=0.13.10-r0
+      - abseil-cpp-dev=20260817.0-r0
+      - protobuf-dev=31.1-r4
+      - cmake=4.3.4-r0
+      - linux-headers=7.2.1-r0
       - make=4.4.1-r4
-      - pkgconf=2.5.1-r0
-      - g++=15.2.0-r5
+      - pkgconf=3.0.11-r0
+      - g++=15.2.0-r9
 
 pipeline:
   - uses: git-checkout
@@ -85,12 +86,12 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
         - curl=8.23.0-r0
   pipeline:
     - uses: test/paths

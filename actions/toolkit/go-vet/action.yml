@@ -9,7 +9,7 @@ inputs:
     default: 'false'
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/go-vet:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-go-vet:latest
   args:
     - -packages=${{ inputs.packages }}
     - -debug=${{ inputs.debug }}

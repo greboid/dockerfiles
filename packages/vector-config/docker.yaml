@@ -1,0 +1,308 @@
+data_dir: /var/lib/vector
+
+sources:
+  docker:
+    # Endpoint from DOCKER_HOST, else the local socket.
+    type: docker_logs
+    # Forgejo Actions step containers: a new stream each, often removed before
+    # attach, and their output is not masked.
+    exclude_containers:
+      - FORGEJO-ACTIONS-
+
+transforms:
+  shape:
+    type: remap
+    inputs: [docker]
+    source: |
+      . = {
+        "_HOSTNAME": .host,
+        "time": .timestamp,
+        "message": .message,
+        "stream": .stream,
+        "container_name": .container_name,
+        "container_id": .container_id,
+        "container_image": .image,
+        "compose_project": get(.label, ["com.docker.compose.project"]) ?? null,
+        "compose_service": get(.label, ["com.docker.compose.service"]) ?? null,
+      }
+  parse:
+    type: remap
+    inputs: [shape]
+    file: /usr/share/vector-config/parse.vrl
+
+sinks:
+  victorialogs:
+    type: http
+    inputs: [parse]
+    uri: https://logs.mouse-lake.ts.net/insert/jsonline?_msg_field=message&_time_field=time&_stream_fields=_HOSTNAME,compose_project,compose_service,container_name
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    compression: gzip
+    healthcheck:
+      enabled: false
+    # Survives restarts; events not yet read from Docker are still lost.
+    buffer:
+      type: disk
+      max_size: 536870912
+      when_full: block
+
+tests:
+  - name: json app log
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-11-30T10:00:00Z',
+            "message": s'{"level":"warn","msg":"disk low","time":"2026-11-30T09:59:58Z"}',
+            "stream": "stderr",
+            "container_name": "rss-miniflux-1",
+            "container_id": "abc123",
+            "image": "git.mouse-lake.ts.net/containers/miniflux",
+            "label": {"com.docker.compose.project": "rss", "com.docker.compose.service": "miniflux"},
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "disk low")
+              assert_eq!(.level, "warn")
+              assert_eq!(.compose_project, "rss")
+              assert_eq!(.compose_service, "miniflux")
+              assert_eq!(.container_image, "git.mouse-lake.ts.net/containers/miniflux")
+              assert_eq!(.time, t'2026-11-30T09:59:58Z')
+  - name: plain text log without compose labels
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-11-30T10:00:00Z',
+            "message": "2026/11/30 10:00:00 ERROR connection refused",
+            "stream": "stdout",
+            "container_name": "adhoc",
+            "container_id": "def456",
+            "image": "alpine",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "error")
+              assert_eq!(.message, "ERROR connection refused")
+              assert_eq!(.time, t'2026-11-30T10:00:00Z')
+              assert_eq!(._HOSTNAME, "n1")
+              assert!(!exists(.compose_project))
+  - name: slog text log
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-11-30T20:31:15Z',
+            "message": s'time=2026-11-30T20:31:14.495Z level=WARN msg="Received forgejo notification" event=push',
+            "stream": "stdout",
+            "container_name": "bot-privgithub-1",
+            "container_id": "68a5d622",
+            "image": "git.mouse-lake.ts.net/greboid/irc-github:dev",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Received forgejo notification")
+              assert_eq!(.level, "warn")
+              assert_eq!(.time, t'2026-11-30T20:31:14.495Z')
+              assert_eq!(.event, "push")
+              assert!(!exists(.msg))
+  - name: slog json log keeps extra fields
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:48:16Z',
+            "message": s'{"time":"2026-12-05T17:48:15.746Z","level":"ERROR","msg":"Forward failed","route":"ci","status":502,"duration":41138,"stream":"spoofed","source":{"file":"server.go","line":204}}',
+            "stream": "stderr",
+            "container_name": "webhooks-webhooks-1",
+            "container_id": "9f8e7d",
+            "image": "git.mouse-lake.ts.net/greboid/hookmux:dev",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.message, "Forward failed")
+              assert_eq!(.level, "error")
+              assert_eq!(.time, t'2026-12-05T17:48:15.746Z')
+              assert_eq!(.route, "ci")
+              assert_eq!(.status, 502)
+              assert_eq!(.duration, 41138)
+              assert_eq!(.source.line, 204)
+              assert_eq!(.stream, "stderr")
+              assert_eq!(.container_name, "webhooks-webhooks-1")
+              assert!(!exists(.msg))
+  - name: sd-daemon priority prefix after timestamp
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:25:13Z',
+            "message": "2026/12/05 17:25:13 <4>magicsock: [unexpected] endpoint lookup failed",
+            "stream": "stderr",
+            "container_name": "tailscale",
+            "container_id": "0a1b2c",
+            "image": "git.mouse-lake.ts.net/containers/tailscale",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "warn")
+              assert_eq!(.message, "magicsock: [unexpected] endpoint lookup failed")
+  - name: go log prefix stripped
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T18:25:25.164301994Z',
+            "message": "2026/12/05 18:25:25 netstack: decrementing connsInFlightByClient[100.120.43.45] because the packet was not handled; new value is 0",
+            "stream": "stderr",
+            "container_name": "git-serve-1",
+            "container_id": "b0d244",
+            "image": "git.mouse-lake.ts.net/containers/tailscale",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "info")
+              assert_eq!(.message, "netstack: decrementing connsInFlightByClient[100.120.43.45] because the packet was not handled; new value is 0")
+              assert_eq!(.time, t'2026-12-05T18:25:25.164301994Z')
+  - name: sd-daemon debug prefix without timestamp
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:25:13Z',
+            "message": "<7>using fake (no-op) tun device",
+            "stream": "stderr",
+            "container_name": "tailscale",
+            "container_id": "0a1b2c",
+            "image": "git.mouse-lake.ts.net/containers/tailscale",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "debug")
+              assert_eq!(.message, "using fake (no-op) tun device")
+  - name: zap console log with ANSI colour
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          esc = decode_percent("%1B")
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:40:26Z',
+            "message": "2026-12-05T17:40:25.819Z\t" + esc + "[34mINFO" + esc + "[0m\tReceived webhook: /webhook/sendmessage",
+            "stream": "stderr",
+            "container_name": "bot-webhook-1",
+            "container_id": "1a2b3c",
+            "image": "git.mouse-lake.ts.net/greboid/irc-webhook",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "info")
+              assert_eq!(.message, "Received webhook: /webhook/sendmessage")
+              assert_eq!(.time, t'2026-12-05T17:40:25.819Z')
+  - name: gitea style log with caller
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:40:00Z',
+            "message": "2026/12/05 17:39:58 net/http/server.go:2362:ServeHTTP() [W] PING DATABASE pgx",
+            "stream": "stdout",
+            "container_name": "forgejo",
+            "container_id": "4d5e6f",
+            "image": "git.mouse-lake.ts.net/containers/forgejo",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "warn")
+              assert_eq!(.message, "PING DATABASE pgx")
+              assert_eq!(.caller, "net/http/server.go:2362:ServeHTTP()")
+              assert_eq!(.time, t'2026-12-05T17:39:58Z')
+  - name: postgres log
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:38:33Z',
+            "message": "2026-12-05 17:38:32.229 UTC [23] LOG:  checkpoint complete: wrote 1147 buffers (7.0%)",
+            "stream": "stderr",
+            "container_name": "db-postgres-1",
+            "container_id": "7a8b9c",
+            "image": "git.mouse-lake.ts.net/containers/postgres-18",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "info")
+              assert_eq!(.message, "checkpoint complete: wrote 1147 buffers (7.0%)")
+              assert_eq!(.pid, 23)
+              assert_eq!(.time, t'2026-12-05T17:38:32.229Z')
+  - name: postgres error
+    inputs:
+      - insert_at: shape
+        type: vrl
+        source: |
+          . = {
+            "host": "n1",
+            "timestamp": t'2026-12-05T17:38:33Z',
+            "message": "2026-12-05 17:38:32.229 UTC [57] ERROR:  relation \"foo\" does not exist at character 15",
+            "stream": "stderr",
+            "container_name": "db-postgres-1",
+            "container_id": "7a8b9c",
+            "image": "git.mouse-lake.ts.net/containers/postgres-18",
+          }
+    outputs:
+      - extract_from: parse
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.level, "error")
+              assert_eq!(.message, "relation \"foo\" does not exist at character 15")

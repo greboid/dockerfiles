@@ -1,0 +1,41 @@
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      mirror:
+        description: Extra registry to push the same tags to (e.g. ghcr.io/greboid/dockerfiles)
+        type: string
+        default: ""
+      version-from:
+        description: Package whose version is used for the image tag
+        type: string
+        default: ""
+
+enable-openid-connect: true
+
+jobs:
+  build:
+    runs-on: alpine
+    steps:
+      - name: Checkout
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Login to the Forgejo container registry
+        uses: actions/toolkit/docker-login@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+          ghcr: ${{ inputs.mirror != '' && secrets.GH_TOKEN || '' }}
+
+      - name: Build and publish
+        env:
+          MIRROR: ${{ inputs.mirror }}
+          VERSION_FROM: ${{ inputs.version-from }}
+          GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          set -eu
+          set --
+          [ -n "$MIRROR" ] && set -- "$@" -mirror "$MIRROR"
+          [ -n "$VERSION_FROM" ] && set -- "$@" -version-from "$VERSION_FROM"
+          apko-publish "$@"

@@ -1,0 +1,14 @@
+{
+  "runtimes": {
+    "runcage": { "path": "/usr/bin/runcage" }
+  },
+  "live-restore": true,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  },
+  "extensions": {
+    "enable": ["org.mobyproject.jobs.v0"]
+  }
+}

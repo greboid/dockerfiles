@@ -1,0 +1,175 @@
+name: Make executables live-updatable by osimage-upgrade
+
+inputs:
+  executable:
+    description: |
+      Installed executables to make live-updatable, space-separated. Each
+      moves to usr/libexec/PACKAGE/ and a launcher takes its place. The
+      first is the one the units run; the rest are helpers updated with it
+      and run from beside it. Base names must be unique. Empty makes a
+      configs-only component, whose units run another package's executable.
+    default: 
+  units:
+    description: |
+      systemd services running the executable, and sockets activating them,
+      space-separated, in start order. Sockets are stopped first. Their unit
+      files must be in usr/lib/systemd/system.
+    default: ''
+  configs:
+    description: |
+      Installed config files to make live-updatable, space-separated. Each
+      moves to usr/libexec/PACKAGE/ and a symlink to
+      /run/osimage-upgrade/PACKAGE/dir/NAME takes its place; dir points at
+      the image copy from boot and at the live copy after an activation.
+      Base names must be unique. Consumers must not read them before
+      systemd-tmpfiles-setup.service.
+    default: ''
+  fixed:
+    description: |
+      Further paths that must be unchanged in the staged image for a live
+      update, space-separated. The launcher, manifest and unit files are
+      always included.
+    default: ''
+  check:
+    description: |
+      Arguments a candidate executable must exit 0 with before activation,
+      space-separated; {dir} is the candidate's directory. Empty skips it.
+    default: --help
+  probe:
+    description: |
+      Readiness check after each unit starts: an http(s) URL answering 200,
+      unix:PATH accepting connections, or an absolute command run with the
+      unit name and main PID appended. Empty checks only the executable.
+    default: ''
+
+pipeline:
+  - runs: |
+      set -euf
+      root='${{targets.contextdir}}'
+      pkg='${{context.name}}'
+      fail() { echo "osimage/live: $*" >&2; exit 1; }
+      # Words of a JSON array; refuses characters needing escapes.
+      words() {
+        out=
+        for w in $2; do
+          case "$w" in *[!A-Za-z0-9_./@:+=,{}-]*) fail "invalid $1: $w" ;; esac
+          out="$out${out:+,}\"$w\""
+        done
+        printf '[%s]' "$out"
+      }
+      # Sets $p to a relative image path.
+      path() {
+        p=${2#/}
+        case "/$p/" in
+          //|*/../*|*/./*|*//*) fail "invalid $1 path: $2" ;;
+        esac
+      }
+      paths() {
+        out=
+        for w in $2; do
+          path "$1" "$w"
+          out="$out${out:+ }$p"
+        done
+      }
+      paths executable '${{inputs.executable}}'
+      exes=$out
+      paths config '${{inputs.configs}}'
+      cfgs=$out
+      test -n "$exes$cfgs" || fail "no executable or config"
+      seen=
+      for exe in $exes; do
+        test -f "$root/$exe" -a ! -L "$root/$exe" || fail "$exe is not a regular file"
+        payload="usr/libexec/$pkg/${exe##*/}"
+        test "$payload" != "$exe" || fail "$exe is already the payload path"
+        test ! -e "$root/$payload" -a ! -L "$root/$payload" || fail "$payload exists"
+        case " $seen " in *" ${exe##*/} "*) fail "duplicate base name ${exe##*/}" ;; esac
+        seen="$seen ${exe##*/}"
+      done
+      for cfg in $cfgs; do
+        test -f "$root/$cfg" -a ! -L "$root/$cfg" || fail "$cfg is not a regular file"
+        test ! -e "$root/usr/libexec/$pkg/${cfg##*/}" || fail "usr/libexec/$pkg/${cfg##*/} exists"
+        case " $seen " in *" ${cfg##*/} "*) fail "duplicate base name ${cfg##*/}" ;; esac
+        seen="$seen ${cfg##*/}"
+      done
+      payload=
+      helpers=
+      check=$(words check '${{inputs.check}}')
+      if [ -n "$exes" ]; then
+        set -- $exes
+        exe=$1
+        payload="usr/libexec/$pkg/${exe##*/}"
+        shift
+        for h in "$@"; do
+          helpers="$helpers${helpers:+ }usr/libexec/$pkg/${h##*/}"
+        done
+      else
+        # No executable to preflight.
+        check='[]'
+        set --
+      fi
+      moved=
+      for cfg in $cfgs; do
+        moved="$moved${moved:+ }usr/libexec/$pkg/${cfg##*/}"
+      done
+      configs=$(words config "$moved")
+      tmpfiles=
+      test -z "$cfgs" || tmpfiles="usr/lib/tmpfiles.d/osimage-live-$pkg.conf"
+      paths fixed '${{inputs.fixed}}'
+      fixed=$(words fixed "$exes $tmpfiles $out")
+      units=$(words unit '${{inputs.units}}')
+      for u in ${{inputs.units}}; do
+        case "$u" in *.service|*.socket) ;; *) fail "unit $u is not a service or socket" ;; esac
+      done
+      probe='${{inputs.probe}}'
+      case "$probe" in *[\"\\]*) fail "invalid probe" ;; esac
+      case "$probe" in
+        ''|http://*|https://*|unix:/*|/*) ;;
+        *) fail "probe must be a URL, unix:/PATH or an absolute command" ;;
+      esac
+
+      mkdir -p "$root/usr/libexec/$pkg" "$root/usr/share/osimage-upgrade/live"
+      for cfg in $cfgs; do
+        mv "$root/$cfg" "$root/usr/libexec/$pkg/${cfg##*/}"
+        ln -s "/run/osimage-upgrade/$pkg/dir/${cfg##*/}" "$root/$cfg"
+      done
+      if [ -n "$tmpfiles" ]; then
+        mkdir -p "$root/usr/lib/tmpfiles.d"
+        printf '%s\n' \
+          'd /run/osimage-upgrade 0755 root root -' \
+          "d /run/osimage-upgrade/$pkg 0755 root root -" \
+          "L /run/osimage-upgrade/$pkg/dir - - - - /usr/libexec/$pkg" \
+          > "$root/$tmpfiles"
+      fi
+      if [ -n "$exes" ]; then
+      mv "$root/$exe" "$root/$payload"
+      cat > "$root/$exe" <<EOF
+      #!/bin/sh
+      live=/run/osimage-upgrade/$pkg/current
+      if [ -L "\$live" ]; then
+          exec "\$live" "\$@"
+      fi
+      exec /$payload "\$@"
+      EOF
+      chmod 755 "$root/$exe"
+      fi
+      # Helpers run from the directory of the selected main executable.
+      for h in "$@"; do
+        name=${h##*/}
+        mv "$root/$h" "$root/usr/libexec/$pkg/$name"
+        cat > "$root/$h" <<EOF
+      #!/bin/sh
+      live=/run/osimage-upgrade/$pkg/current
+      if [ -L "\$live" ]; then
+          target=\$(readlink "\$live")
+          exec "\${target%/*}/$name" "\$@"
+      fi
+      exec /usr/libexec/$pkg/$name "\$@"
+      EOF
+        chmod 755 "$root/$h"
+      done
+      # Omitted when empty so single-executable manifests are unchanged.
+      extra=
+      test -z "$helpers" || extra=',"helpers":'$(words helper "$helpers")
+      printf '{"payload":"%s"%s,"configs":%s,"fixed":%s,"units":%s,"check":%s,"probe":"%s"}\n' \
+        "$payload" "$extra" "$configs" "$fixed" "$units" "$check" "$probe" \
+        > "$root/usr/share/osimage-upgrade/live/$pkg.json"

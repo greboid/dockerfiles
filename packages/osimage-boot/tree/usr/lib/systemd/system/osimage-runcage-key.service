@@ -1,0 +1,16 @@
+[Unit]
+Description=Create the runcage age identity on first boot
+ConditionPathExists=/usr/bin/runcage
+ConditionPathExists=!/var/lib/osimage/etc/credstore.encrypted/age-key
+Wants=systemd-creds.socket
+After=systemd-creds.socket systemd-tmpfiles-setup.service tpm2.target
+Before=docker.service
+RequiresMountsFor=/var/lib/osimage
+
+[Service]
+Type=oneshot
+# Writes through the /run/credstore.encrypted/age-key link into /var.
+ExecStart=/usr/bin/runcage key add
+
+[Install]
+WantedBy=docker.service

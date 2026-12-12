@@ -1,7 +1,7 @@
 package:
-  name: dbus
-  version: 1.16.2
-  epoch: 16
+  name: osimage-dbus
+  version: 1.16.4
+  epoch: 2
   description: Freedesktop.org message bus system (systemd socket activation)
   target-architecture:
     - x86_64
@@ -10,33 +10,37 @@ package:
         - "*"
       license: AFL-2.1 OR GPL-2.0-or-later
   dependencies:
+    provides:
+      - dbus=${{package.full-version}}
     runtime:
       - ca-certificates-bundle
+      - osimage-dbus-libs=${{package.full-version}}
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates-bundle=20261020-r4
-      - os-release=3.24.2-r0
-      - gcc=15.2.0-r5
-      - musl-dev=1.2.6-r3
-      - meson=1.11.1-r0
-      - pkgconf=2.5.1-r0
+      - busybox=1.38.0-r9
+      - ca-certificates-bundle=20261020-r11
+      - os-release=3.25.0-r0
+      - gcc=15.2.0-r9
+      - musl-dev=1.2.6-r7
+      - meson=1.12.1-r0
+      - pkgconf=3.0.11-r0
       - expat-dev=2.11.0-r0
-      - systemd-dev=262.1-r19
+      - systemd-dev=262.2-r7
 
 pipeline:
   - uses: fetch
     with:
       uri: https://dbus.freedesktop.org/releases/dbus/dbus-${{package.version}}.tar.xz
-      expected-sha256: 0ba2a1a4b16afe7bceb2c07e9ce99a8c2c3508e5dec290dbb643384bd6beb7e2
+      expected-sha256: d08b05526c2cb7966a5fb79210d6112b1aca3d135f315c1b302e14b4b0297dac
   - name: Configure
     runs: |
       meson setup output \
@@ -58,9 +62,11 @@ pipeline:
       DESTDIR="${{targets.destdir}}" meson install --no-rebuild -C output
       install -Dm 0644 COPYING \
         "${{targets.destdir}}/usr/share/licenses/${{package.name}}/COPYING"
+      # The system bus socket directory, for anything reaching it before dbus.socket.
+      printf 'd /run/dbus 0755 root root -\n' > "${{targets.destdir}}/usr/lib/tmpfiles.d/dbus-run.conf"
 
 subpackages:
-  - name: dbus-libs
+  - name: osimage-dbus-libs
     pipeline:
       - runs: |
           install -d "${{targets.subpkgdir}}/usr/lib"
@@ -74,30 +80,36 @@ subpackages:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - busybox=1.37.0-r31
+            - busybox=1.38.0-r9
+            - osimage-dbus-libs=${{package.full-version}}
       pipeline:
         - name: Client library is present
           runs: |
             test -s /usr/lib/libdbus-1.so.3
-  - name: dbus-dev
+  - name: osimage-dbus-dev
     pipeline:
       - uses: split/dev
     dependencies:
       runtime:
-        - dbus=${{package.full-version}}
-        - dbus-libs=${{package.full-version}}
+        - osimage-dbus=${{package.full-version}}
+        - osimage-dbus-libs=${{package.full-version}}
     test:
       environment:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - pkgconf=2.5.1-r0
+            - pkgconf=3.0.11-r0
+            - osimage-dbus-dev=${{package.full-version}}
       pipeline:
         - name: libdbus is discoverable via pkg-config
           runs: |
@@ -108,13 +120,15 @@ test:
     contents:
       keyring:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
-        - systemd=262.1-r19
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+        - systemd=262.2-r7
+        - osimage-dbus=${{package.full-version}}
   pipeline:
     - name: Socket-activated unit pair is installed
       runs: |
@@ -125,6 +139,7 @@ test:
       runs: |
         test -f /usr/lib/sysusers.d/dbus.conf
         test -f /usr/lib/tmpfiles.d/dbus.conf
+        grep -qx 'd /run/dbus 0755 root root -' /usr/lib/tmpfiles.d/dbus-run.conf
 
 update:
   enabled: true

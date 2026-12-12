@@ -1,7 +1,7 @@
 package:
   name: actual-server
   version: 26.10.0
-  epoch: 6
+  epoch: 17
   description: Self-hosted personal finance manager (sync server + web UI)
   target-architecture:
     - x86_64
@@ -12,26 +12,27 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - nodejs=24.22.3-r0
-      - ca-certificates-bundle=20261020-r4
+      - nodejs=26.15.0-r1
+      - ca-certificates-bundle=20261020-r11
       - tzdata=2026f-r0
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
-      - bash=5.3.9-r1
-      - ca-certificates=20261020-r4
-      - git=2.54.1-r0
-      - nodejs=24.22.3-r0
-      - os-release=3.24.2-r0
+      - busybox=1.38.0-r9
+      - bash=5.3.9-r2
+      - ca-certificates=20261020-r11
+      - git=2.56.1-r0
+      - nodejs=26.15.0-r1
+      - os-release=3.25.0-r0
 
 vars:
   runtime-dirs: /data
@@ -81,7 +82,13 @@ pipeline:
       cp packages/sync-server/package.json "${{targets.destdir}}/usr/src/app/package.json"
       cp -a packages/sync-server/build "${{targets.destdir}}/usr/src/app/build"
       cp -a node_modules "${{targets.destdir}}/usr/src/app/node_modules"
-      printf '#!/bin/sh\nexport NODE_ENV=production\n# node-gyp-build (argon2, bcrypt) guesses glibc unless it finds\n# /etc/alpine-release, which some images lack; this apk is musl-only.\nexport LIBC=musl\nexec /usr/bin/node /usr/src/app/build/app.js "$@"\n' \
+      # Replace node's "node-MainThread" thread name, and exit on signals
+      # since node as PID 1 otherwise ignores SIGTERM/SIGINT.
+      cat > "${{targets.destdir}}/usr/src/app/preload.cjs" <<'EOF'
+      try { require('fs').writeFileSync('/proc/self/comm', 'actual-server'); } catch {}
+      for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => process.exit(0));
+      EOF
+      printf '#!/bin/sh\nexport NODE_ENV=production\n# node-gyp-build (argon2, bcrypt) guesses glibc unless it finds\n# /etc/alpine-release, which some images lack; this apk is musl-only.\nexport LIBC=musl\nexec /usr/bin/node --title=actual-server --require /usr/src/app/preload.cjs /usr/src/app/build/app.js "$@"\n' \
         > "${{targets.destdir}}/usr/bin/actual-server"
       chmod 0755 "${{targets.destdir}}/usr/bin/actual-server"
   - uses: dirs
@@ -99,22 +106,22 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
       with:
         executables: /usr/bin/actual-server
-        files: /usr/src/app/package.json /usr/src/app/build/app.js /usr/share/licenses/actual-server/LICENSE.txt
+        files: /usr/src/app/package.json /usr/src/app/build/app.js /usr/src/app/preload.cjs /usr/share/licenses/actual-server/LICENSE.txt
         dirs: ${{vars.runtime-dirs}} /usr/src/app/node_modules/@actual-app/web/build
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/actual-server)" = /usr/bin/secret-env
-        test -x /usr/libexec/actual-server.real
-        grep -qx 'path = /usr/libexec/actual-server.real' /etc/secret-env/actual-server.conf
+        test -x /usr/libexec/secret-env/actual-server
+        grep -qx 'path = /usr/libexec/secret-env/actual-server' /etc/secret-env/actual-server.conf
 
 update:
   enabled: true

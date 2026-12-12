@@ -1,7 +1,7 @@
 package:
   name: dozzle
-  version: 11.5.0
-  epoch: 2
+  version: 11.6.0
+  epoch: 3
   description: Real-time log viewer for Docker containers with a web interface
   target-architecture:
     - x86_64
@@ -12,9 +12,9 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r4
+      - ca-certificates-bundle=20261020-r9
       - tzdata=2026f-r0
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r6
 
 environment:
   contents:
@@ -25,19 +25,19 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
     packages:
-      - busybox=1.37.0-r31
-      - ca-certificates=20261020-r4
+      - busybox=1.37.0-r32
+      - ca-certificates=20261020-r9
       - git=2.54.1-r0
-      - go=1.27.4-r1
+      - go=1.27.4-r7
       - nodejs=24.22.3-r0
       - npm=11.12.1-r0
-      - openssl=3.5.9-r1
-      - os-release=3.24.2-r0
+      - openssl=3.5.10-r0
+      - os-release=3.24.2-r3
 
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: f130c9f6c16de5c1fbeb0084ddba5069b4fb796d
+      expected-commit: 00bb38f7eb977e36184e7a8e73be5db5470a139f
       repository: https://github.com/amir20/dozzle
       tag: v${{package.version}}
   - name: Generate the embedded agent TLS keypair
@@ -65,7 +65,7 @@ pipeline:
       packages: ./
       output: dozzle
       static: "true"
-      ldflags: -X github.com/amir20/dozzle/internal/cli.Version=${{package.version}}
+      ldflags: -X github.com/amir20/dozzle/internal/cli.Version=v${{package.version}}
   - uses: license/install
     with:
       license: LICENSE
@@ -82,8 +82,8 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.24.2-r3
+        - busybox=1.37.0-r32
   pipeline:
     - uses: test/paths
       with:
@@ -99,8 +99,8 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/dozzle)" = /usr/bin/secret-env
-        test -x /usr/libexec/dozzle.real
-        grep -qx 'path = /usr/libexec/dozzle.real' /etc/secret-env/dozzle.conf
+        test -x /usr/libexec/secret-env/dozzle
+        grep -qx 'path = /usr/libexec/secret-env/dozzle' /etc/secret-env/dozzle.conf
 
 update:
   enabled: true

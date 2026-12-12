@@ -5,7 +5,7 @@ license notices and version bumps live in `packages/identd`
 (upstream: https://github.com/greboid/identd).
 
 - Tags: `:YYYY.M.D-alpineX.Y` and `:latest`, pushed on every `master` build
-- Builds run on push to `master` via the shared workflow in `containers/build-common`
+- Builds run on push to `master` via the shared workflow in `containers/common`
 - Package version pins in `apko.yaml` arrive as depbot PRs (`.depbot.yaml`);
   the app version itself is tracked by depbot in the `packages` org's identd repo
 

@@ -6,6 +6,6 @@ inputs:
     default: 'false'
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/go-lint:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-go-lint:latest
   args:
     - -debug=${{ inputs.debug }}

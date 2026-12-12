@@ -1,0 +1,14 @@
+name: pr
+
+on:
+  workflow_call:
+
+jobs:
+  build:
+    runs-on: alpine
+    steps:
+      - name: Checkout
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Build
+        run: apko-publish -build

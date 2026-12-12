@@ -1,7 +1,7 @@
 package:
   name: pocket-id
-  version: 2.19.3
-  epoch: 3
+  version: 3.0.0
+  epoch: 0
   description: Simple OIDC provider that lets users authenticate with passkeys
   target-architecture:
     - x86_64
@@ -14,22 +14,22 @@ package:
     runtime:
       - ca-certificates-bundle
       - tzdata
-      - secret-env=0.2.0-r0
+      - secret-env=0.2.0-r9
 
 environment:
   contents:
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - busybox=1.37.0-r31
+      - busybox=1.38.0-r9
       - ca-certificates
-      - git=2.54.1-r0
-      - go=1.27.4-r1
-      - nodejs=24.22.3-r0
+      - git=2.56.1-r0
+      - go=1.27.5-r1
+      - nodejs=26.15.0-r1
       - pnpm=11.29.0-r0
-      - os-release=3.24.2-r0
+      - os-release=3.25.0-r0
   environment:
     GOPATH: /go
     GOTOOLCHAIN: local
@@ -37,12 +37,12 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: c0abd9322d0a67e200434baacc662e9c7cde1389
+      expected-commit: f7e174fd528762cca9b3c0d0ff0014a170467d1d
       repository: https://github.com/stonith404/pocket-id
       tag: v${{package.version}}
   - name: Build the SvelteKit frontend into the backend's embed directory
     runs: |
-      pnpm --filter pocket-id-frontend install --frozen-lockfile
+      pnpm --filter 'pocket-id-frontend...' install --frozen-lockfile
       pnpm --filter pocket-id-frontend run build
       test -d backend/frontend/dist
   - name: Build the backend binary with the frontend embedded
@@ -51,7 +51,7 @@ pipeline:
       export PATH="/usr/local/go/bin:/go/bin:$PATH"
       export CGO_ENABLED=0 GOTELEMETRY=off
       go build -trimpath \
-        -ldflags "-X github.com/pocket-id/pocket-id/backend/internal/common.Version=${{package.version}}" \
+        -ldflags "-X github.com/pocket-id/pocket-id/backend/internal/version.Current=${{package.version}}" \
         -o "${{targets.destdir}}/usr/bin/pocket-id" \
         ./cmd
   - uses: license/install
@@ -67,9 +67,10 @@ test:
   environment:
     contents:
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
+        - os-release=3.25.0-r0
         - busybox
   pipeline:
     - uses: test/paths
@@ -79,11 +80,11 @@ test:
     - name: Runs through secret-env
       runs: |
         test "$(readlink /usr/bin/pocket-id)" = /usr/bin/secret-env
-        test -x /usr/libexec/pocket-id.real
-        grep -qx 'path = /usr/libexec/pocket-id.real' /etc/secret-env/pocket-id.conf
+        test -x /usr/libexec/secret-env/pocket-id
+        grep -qx 'path = /usr/libexec/secret-env/pocket-id' /etc/secret-env/pocket-id.conf
 
 update:
   enabled: true
   github:
-    identifier: stonith404/pocket-id
+    identifier: pocket-id/pocket-id
     strip-prefix: v

@@ -46,7 +46,7 @@ outputs:
     description: Number of assets uploaded
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/release:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-release:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

@@ -7,5 +7,6 @@ on:
 
 jobs:
   ci:
+    enable-openid-connect: true
     uses: packages/common/.forgejo/workflows/build-package.yml@main
     secrets: inherit

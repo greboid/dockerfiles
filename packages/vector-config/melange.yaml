@@ -1,0 +1,128 @@
+package:
+  name: vector-config
+  version: 1.0.0
+  epoch: 15
+  description: Vector config shipping Docker container logs to VictoriaLogs
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    runtime:
+      - vector=0.62.0-r1
+      - vector-config-common=${{package.full-version}}
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+
+pipeline:
+  - name: Install the config
+    runs: install -Dm644 docker.yaml "${{targets.destdir}}/etc/vector/docker.yaml"
+
+subpackages:
+  - name: vector-config-common
+    description: Shared Vector log parsing used by the vector-config configs
+    pipeline:
+      - runs: install -Dm644 parse.vrl "${{targets.subpkgdir}}/usr/share/vector-config/parse.vrl"
+    test:
+      environment:
+        contents:
+          keyring:
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            files: /usr/share/vector-config/parse.vrl
+
+  - name: vector-config-journald
+    description: Vector config and systemd unit shipping the host journal to VictoriaLogs
+    dependencies:
+      runtime:
+        - vector=0.62.0-r1
+    pipeline:
+      - runs: |
+          install -Dm644 journald.yaml "${{targets.subpkgdir}}/etc/vector/journald.yaml"
+          # Its own copy, so the live component needs no exact vector-config-common.
+          install -Dm644 parse.vrl "${{targets.subpkgdir}}/etc/vector/parse.vrl"
+          install -Dm644 vector-journald.service "${{targets.subpkgdir}}/usr/lib/systemd/system/vector-journald.service"
+          install -Dm644 vector-journald.preset "${{targets.subpkgdir}}/usr/lib/systemd/system-preset/50-vector-journald.preset"
+          mkdir -p "${{targets.subpkgdir}}/etc/systemd/system/multi-user.target.wants"
+          ln -s /usr/lib/systemd/system/vector-journald.service "${{targets.subpkgdir}}/etc/systemd/system/multi-user.target.wants/vector-journald.service"
+      - uses: osimage/live
+        with:
+          configs: etc/vector/journald.yaml etc/vector/parse.vrl
+          units: vector-journald.service
+    test:
+      environment:
+        contents:
+          keyring:
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            files: /usr/libexec/vector-config-journald/journald.yaml /usr/libexec/vector-config-journald/parse.vrl /usr/lib/tmpfiles.d/osimage-live-vector-config-journald.conf /usr/lib/systemd/system/vector-journald.service /usr/share/osimage-upgrade/live/vector-config-journald.json
+        - name: Service is enabled
+          runs: |
+            test "$(readlink /etc/systemd/system/multi-user.target.wants/vector-journald.service)" = /usr/lib/systemd/system/vector-journald.service
+            test -f /usr/lib/systemd/system-preset/50-vector-journald.preset
+        - name: Config validates and transform tests pass
+          runs: |
+            # What systemd-tmpfiles creates at boot.
+            mkdir -p /run/osimage-upgrade/vector-config-journald
+            ln -sfn /usr/libexec/vector-config-journald /run/osimage-upgrade/vector-config-journald/dir
+            vector validate --no-environment /etc/vector/journald.yaml
+            vector test /etc/vector/journald.yaml
+        - name: Config is live-updatable through /etc
+          runs: |
+            test "$(readlink /etc/vector/journald.yaml)" = /run/osimage-upgrade/vector-config-journald/dir/journald.yaml
+            grep -q '"payload":""' /usr/share/osimage-upgrade/live/vector-config-journald.json
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        files: /etc/vector/docker.yaml
+    - name: Config validates and transform tests pass
+      runs: |
+        vector validate --no-environment /etc/vector/docker.yaml
+        vector test /etc/vector/docker.yaml
+
+update:
+  enabled: false
+  exclude-reason: local config, no upstream

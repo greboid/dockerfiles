@@ -1,0 +1,101 @@
+# Shared message parsing. Expects .message (raw line) and .time; .level is an
+# optional fallback severity. Sets .message, .level, .time and may add .caller/.pid.
+# Other JSON/logfmt keys become fields; existing event fields are not overwritten.
+
+# ANSI colour/CSI sequences; strip_ansi_escape_codes would also drop tabs.
+raw = replace(string(.message) ?? "", r'\x1b\[[0-9;?]*[ -/]*[@-~]', "")
+.message = raw
+lvl = null
+
+structured = false
+j = {}
+pj, err = parse_json(raw)
+if err == null && is_object(pj) {
+  j = object!(pj)
+  structured = true
+} else {
+  # logfmt (slog TextHandler, logrus); only trusted if it has a msg or level key.
+  kv, err = parse_logfmt(raw)
+  if err == null && (exists(kv.msg) || exists(kv.level)) {
+    j = kv
+    structured = true
+  }
+}
+
+if structured {
+  m = j.msg || j.message || j.MESSAGE
+  if is_string(m) { .message = m }
+  lvl = j.level || j.lvl || j.severity || j.LEVEL
+  t = j.time || j.ts || j.timestamp || j."@timestamp"
+  if is_string(t) {
+    p, e = parse_timestamp(t, "%+")
+    if e == null { .time = p }
+  } else if is_integer(t) || is_float(t) {
+    n = to_float!(t)
+    # Epoch seconds (zap) vs milliseconds (pino).
+    ms = if n > 100000000000.0 { to_int(n) } else { to_int(n * 1000.0) }
+    .time = from_unix_timestamp!(ms, unit: "milliseconds")
+  }
+  # Keep the app's other fields; fields already on the event take precedence.
+  consumed = ["msg", "message", "MESSAGE", "level", "lvl", "severity", "LEVEL", "time", "ts", "timestamp", "@timestamp"]
+  extra = filter(j) -> |k, _v| { !includes(consumed, k) }
+  . = merge(extra, .)
+} else {
+  # Gitea/Forgejo style: "2006/01/02 15:04:05 caller [I] msg", caller optional.
+  gt, ge = parse_regex(raw, r'(?s)^(?P<t>\d{4}/\d\d/\d\d \d\d:\d\d:\d\d(?:\.\d+)?) (?:(?P<c>\S+) )?\[(?P<l>[TDIWECF])\] (?P<msg>.*)$')
+  # sd-daemon priority prefix ("<N>") after an optional leading timestamp; stripped from the message.
+  sd, e = parse_regex(raw, r'(?s)^(?P<pre>\s*(?:[\d\-:./TZ+,]+\s+){0,2})<(?P<p>[0-7])>(?P<rest>.*)$')
+  # PostgreSQL default log_line_prefix '%m [%p] '.
+  pg, pe = parse_regex(raw, r'(?s)^\s*(?P<t>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?) (?P<tz>\S+) \[(?P<pid>\d+)\] (?P<l>DEBUG[1-5]|LOG|INFO|NOTICE|WARNING|ERROR|FATAL|PANIC|DETAIL|HINT|STATEMENT|CONTEXT|QUERY|LOCATION):\s+(?P<msg>.*)$')
+  if pe == null {
+    l = string!(pg.l)
+    lvl = if starts_with(l, "DEBUG") { "debug" } else if l == "WARNING" { "warn" } else if l == "ERROR" { "error" } else if includes(["FATAL", "PANIC"], l) { "fatal" } else { "info" }
+    .message = string!(pg.msg)
+    .pid = to_int!(pg.pid)
+    # Zone names other than UTC/GMT are ambiguous; keep Docker's time for those.
+    if includes(["UTC", "GMT"], pg.tz) {
+      t, te = parse_timestamp(string!(pg.t), "%Y-%m-%d %H:%M:%S%.f")
+      if te == null { .time = t }
+    }
+  } else if ge == null {
+    lvl = get!({"T": "trace", "D": "debug", "I": "info", "W": "warn", "E": "error", "C": "fatal", "F": "fatal"}, [gt.l])
+    .message = string!(gt.msg)
+    if gt.c != null { .caller = gt.c }
+    t, te = parse_timestamp(string!(gt.t), "%Y/%m/%d %H:%M:%S%.f")
+    if te == null { .time = t }
+  } else if e == null {
+    p = to_int!(sd.p)
+    lvl = if p <= 2 { "fatal" } else if p == 3 { "error" } else if p == 4 { "warn" } else if p == 7 { "debug" } else { "info" }
+    .message = string!(sd.pre) + string!(sd.rest)
+  } else {
+    # Level token after an optional leading timestamp, or a logfmt level= key.
+    m, e = parse_regex(raw, r'(?is)^\s*(?P<ts>(?:[\d\-:./TZ+,]+\s+){0,2})[\[(<]?(?P<l>trace|debug|dbug|info|inf|notice|warn|warning|wrn|error|err|eror|fatal|crit|critical|panic)(?:[\])>:|]|\s|$)\s*(?P<rest>.*)$')
+    if e == null {
+      lvl = m.l
+      # RFC 3339 prefix (zap console encoder): use it as the time and strip it with the level.
+      t, te = parse_timestamp(strip_whitespace(string!(m.ts)), "%+")
+      if te == null {
+        .time = t
+        .message = string!(m.rest)
+      }
+    } else {
+      m, e = parse_regex(raw, r'(?:^|\s)level=(?P<l>\w+)')
+      if e == null { lvl = m.l }
+    }
+  }
+  # Go log prefix (no zone, second precision); the event's own time is kept.
+  .message = replace(.message, r'^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d(?:\.\d+)? ', "")
+}
+# Severity the source supplied (journald PRIORITY), used when the message has none.
+if lvl == null { lvl = .level }
+if lvl == null { lvl = "info" }
+
+# Pino/bunyan numeric levels.
+if is_integer(lvl) {
+  n = int!(lvl)
+  lvl = if n >= 60 { "fatal" } else if n >= 50 { "error" } else if n >= 40 { "warn" } else if n >= 30 { "info" } else if n >= 20 { "debug" } else { "trace" }
+}
+l = downcase(string(lvl) ?? "info")
+.level = if includes(["warning", "wrn"], l) { "warn" } else if includes(["err", "eror"], l) { "error" } else if includes(["dbug"], l) { "debug" } else if includes(["inf", "notice"], l) { "info" } else if includes(["crit", "critical", "panic"], l) { "fatal" } else { l }
+
+. = compact(.)

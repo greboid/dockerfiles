@@ -38,7 +38,7 @@ outputs:
     description: The SHA of the created commit (or of HEAD when nothing changed)
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/git-commit:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-git-commit:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

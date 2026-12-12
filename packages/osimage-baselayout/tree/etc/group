@@ -1,0 +1,17 @@
+root:x:0:
+adm:x:4:
+tty:x:5:
+disk:x:6:
+lp:x:7:
+kmem:x:9:
+wheel:x:10:
+audio:x:18:
+cdrom:x:19:
+dialout:x:20:
+input:x:23:
+tape:x:26:
+video:x:27:
+kvm:x:34:
+users:x:100:
+utmp:x:406:
+nobody:x:65534:

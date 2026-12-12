@@ -69,7 +69,7 @@ outputs:
     description: The image references pushed, comma separated
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/docker-push:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-docker-push:latest
   env:
     TOKEN: ${{ inputs.token }}
     PASSWORD: ${{ inputs.password }}

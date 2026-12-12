@@ -1,7 +1,7 @@
 package:
   name: systemd
-  version: 262.1
-  epoch: 19
+  version: 262.2
+  epoch: 7
   description: systemd init system (PID 1), udev and core daemons built for musl
   target-architecture:
     - x86_64
@@ -11,58 +11,61 @@ package:
       license: LGPL-2.1-or-later
   dependencies:
     runtime:
-      - busybox-binsh=1.37.0-r31
-      - kmod=34.2-r1
-      - kmod-libs=34.2-r1
-      - libcrypto3=3.5.9-r1
-      - linux-pam=1.7.1-r2
-      - mount=2.42.3-r1
-      - umount=2.42.3-r1
-      - util-linux=2.42.3-r1
+      - busybox-binsh=1.38.0-r9
+      - kmod=34.4-r0
+      - kmod-libs=34.4-r0
+      - libcrypto3=3.5.10-r0
+      - linux-pam=1.7.3-r0
+      - mount=2.42.4-r3
+      - umount=2.42.4-r3
+      - util-linux=2.42.4-r3
 
 environment:
   contents:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
     repositories:
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-      - https://dl-cdn.alpinelinux.org/alpine/v3.24/community
-      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - os-release=3.24.2-r0
-      - busybox=1.37.0-r31
-      - ca-certificates-bundle=20261020-r4
-      - gcc=15.2.0-r5
-      - musl-dev=1.2.6-r3
-      - bash=5.3.9-r1
-      - coreutils=9.11-r0
+      - os-release=3.25.0-r0
+      - busybox=1.38.0-r9
+      - ca-certificates-bundle=20261020-r11
+      - gcc=15.2.0-r9
+      - musl-dev=1.2.6-r7
+      - bash=5.3.9-r2
+      - coreutils=9.11-r3
       - gperf=3.3-r0
-      - pkgconf=2.5.1-r0
-      - python3=3.14.10-r2
-      - py3-elftools=0.32-r1
+      - pkgconf=3.0.11-r0
+      - python3=3.14.11-r0
+      - py3-elftools=0.33-r0
       - py3-jinja2=3.1.6-r1
-      - meson=1.11.1-r0
-      - linux-headers=7.0.0-r1
-      - libcap-dev=2.78-r0
-      - libucontext-dev=1.5.1-r0
-      - util-linux-dev=2.42.3-r1
-      - musl-libintl=1.2.6-r3
-      - kmod-dev=34.2-r1
+      - meson=1.12.1-r0
+      - linux-headers=7.2.1-r0
+      - libcap-dev=2.78-r1
+      - libucontext-dev=1.5.2-r0
+      - util-linux-dev=2.42.4-r3
+      - musl-libintl=1.2.6-r7
+      - kmod-dev=34.4-r0
       - acl-dev=2.3.2-r1
       - attr-dev=2.5.2-r2
-      - libseccomp-dev=2.6.1-r0
-      - linux-pam-dev=1.7.1-r2
+      - libseccomp-dev=2.6.2-r0
+      - linux-pam-dev=1.7.3-r0
       - zstd-dev=1.6.0-r1
-      - xz-dev=5.8.4-r0
+      - xz-dev=5.8.5-r0
       - lz4-dev=1.10.0-r1
-      - openssl-dev=3.5.9-r1
+      - openssl-dev=3.5.10-r0
+      - libmicrohttpd-dev=1.0.5-r0
+      - curl-dev=8.23.0-r0
       - patch
 
 pipeline:
   - uses: fetch
     with:
       uri: https://github.com/systemd/systemd/archive/refs/tags/v${{package.version}}.tar.gz
-      expected-sha256: 100fc873b848b9b0297d8a705e8e2ed326256c8483d9960ee1ffe264c8a5c3e3
+      expected-sha256: 116432ee9dce9bfef4c7da7963c6de41899ab44197f2876ee99545707a5c7c1f
   - name: Patch
     runs: |
       patch -p1 < patches/001-mkfs-util-extra-options-before-node.patch
@@ -75,7 +78,7 @@ pipeline:
         --libexecdir=/usr/libexec \
         --wrap-mode=nodownload \
         -Dlibc=musl \
-        -Dversion-tag=${{package.version}}-r${{package.epoch}} \
+        -Dversion-tag=${{package.version}} \
         -Dsbat-distro=alpine \
         -Dsbat-distro-summary="Alpine Linux" \
         -Dsbat-distro-pkgname="${{package.name}}" \
@@ -120,7 +123,11 @@ pipeline:
         -Dldconfig=false \
         -Dhomed=disabled \
         -Dimportd=disabled \
-        -Dremote=disabled \
+        -Dremote=enabled \
+        -Dmicrohttpd=enabled \
+        -Dlibcurl=enabled \
+        -Dgnutls=disabled \
+        -Dimds=disabled \
         -Drepart=enabled \
         -Dsysupdate=disabled \
         -Dvmspawn=disabled \
@@ -170,6 +177,11 @@ pipeline:
       rm -f "${{targets.destdir}}/usr/lib/systemd/system/sysinit.target.wants/systemd-repart.service"
       rm -f "${{targets.destdir}}/usr/lib/systemd/system/initrd-root-fs.target.wants/systemd-repart.service"
       rm -f "${{targets.destdir}}/usr/lib/systemd/system/sockets.target.wants/systemd-repart.socket"
+      rm -rf "${{targets.destdir}}/usr/lib/systemd/systemd-journal-gatewayd" \
+        "${{targets.destdir}}/usr/lib/systemd/system/systemd-journal-gatewayd.service" \
+        "${{targets.destdir}}/usr/lib/systemd/system/systemd-journal-gatewayd.socket" \
+        "${{targets.destdir}}/usr/share/systemd/gatewayd"
+      rmdir "${{targets.destdir}}/usr/share/systemd"
       # The default service PATH has no /sbin, where Alpine's kmod puts modprobe.
       sed -i 's|^ExecStart=-modprobe |ExecStart=-/sbin/modprobe |' \
         "${{targets.destdir}}/usr/lib/systemd/system/modprobe@.service"
@@ -188,11 +200,12 @@ subpackages:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - pkgconf=2.5.1-r0
+            - pkgconf=3.0.11-r0
       pipeline:
         - name: libsystemd is discoverable via pkg-config
           runs: |
@@ -205,17 +218,20 @@ subpackages:
           install -d "${{targets.subpkgdir}}/usr/lib/systemd/boot/efi"
           find output/src/boot/ -name '*.stub' -exec \
             install -Dm 0644 {} -t "${{targets.subpkgdir}}/usr/lib/systemd/boot/efi" \;
+          # Only used at boot, so osimage-upgrade does not reboot for a new one.
+          install -Dm 0644 /dev/null "${{targets.subpkgdir}}/usr/share/osimage-upgrade/deferred/systemd-efistub"
     test:
       environment:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.24.2-r0
-            - busybox=1.37.0-r31
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
       pipeline:
         - name: EFI stub is present
           runs: |
@@ -228,6 +244,8 @@ subpackages:
           install -d "${{targets.subpkgdir}}/usr/lib/systemd/boot/efi"
           find output/src/boot/ -name 'systemd*.efi' -exec \
             install -Dm 0644 {} -t "${{targets.subpkgdir}}/usr/lib/systemd/boot/efi" \;
+          # Installed to the ESP at boot by systemd-boot-update, so no reboot is needed for a new one.
+          install -Dm 0644 /dev/null "${{targets.subpkgdir}}/usr/share/osimage-upgrade/deferred/systemd-boot"
     dependencies:
       runtime:
         - systemd-efistub=${{package.full-version}}
@@ -236,12 +254,13 @@ subpackages:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.24.2-r0
-            - busybox=1.37.0-r31
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
       pipeline:
         - name: EFI boot manager binary is present
           runs: |
@@ -274,12 +293,13 @@ subpackages:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.24.2-r0
-            - busybox=1.37.0-r31
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
       pipeline:
         - name: Repartitioner executes and support files are present
           runs: |
@@ -292,6 +312,105 @@ subpackages:
             test ! -e "$d/sysinit.target.wants/systemd-repart.service"
             test ! -e "$d/initrd-root-fs.target.wants/systemd-repart.service"
             test ! -e "$d/sockets.target.wants/systemd-repart.socket"
+  - name: systemd-journal-remote
+    dependencies:
+      runtime:
+        - systemd=${{package.full-version}}
+        - libmicrohttpd=1.0.5-r0
+    pipeline:
+      - name: Move the journal receiver, its units, config and sysusers entry out of the main package
+        runs: |
+          d="${{targets.destdir}}"
+          s="${{targets.subpkgdir}}"
+          install -d "$s/usr/lib/systemd/system" "$s/usr/lib/sysusers.d" "$s/etc/systemd"
+          mv "$d/usr/lib/systemd/systemd-journal-remote" "$s/usr/lib/systemd/"
+          mv "$d/usr/lib/systemd/system/systemd-journal-remote.service" \
+             "$d/usr/lib/systemd/system/systemd-journal-remote.socket" \
+             "$s/usr/lib/systemd/system/"
+          mv "$d/usr/lib/sysusers.d/systemd-remote.conf" "$s/usr/lib/sysusers.d/"
+          mv "$d/etc/systemd/journal-remote.conf" "$s/etc/systemd/"
+          u="$s/usr/lib/systemd/system/systemd-journal-remote.service"
+          sed -i 's|--listen-https=-3|--listen-http=-3|' "$u"
+          grep -q '^ExecStart=/usr/lib/systemd/systemd-journal-remote --listen-http=-3 ' "$u"
+    test:
+      environment:
+        contents:
+          keyring:
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - name: Receiver executes and support files are present
+          runs: |
+            /usr/lib/systemd/systemd-journal-remote --version
+            test -f /usr/lib/systemd/system/systemd-journal-remote.service
+            test -f /usr/lib/systemd/system/systemd-journal-remote.socket
+            test -f /usr/lib/sysusers.d/systemd-remote.conf
+            test -f /etc/systemd/journal-remote.conf
+        - name: Service listens on plain HTTP
+          runs: |
+            grep -q '^ExecStart=/usr/lib/systemd/systemd-journal-remote --listen-http=-3 ' \
+              /usr/lib/systemd/system/systemd-journal-remote.service
+            ! grep -q 'listen-https' /usr/lib/systemd/system/systemd-journal-remote.service
+        - name: Receiver writes a journal from export-format input
+          runs: |
+            printf '__REALTIME_TIMESTAMP=1700000000000000\n__MONOTONIC_TIMESTAMP=1000000\n_BOOT_ID=0123456789abcdef0123456789abcdef\nMESSAGE=melange-test\n\n' \
+              | /usr/lib/systemd/systemd-journal-remote --output=/tmp/in.journal -
+            test -s /tmp/in.journal
+            grep -qa melange-test /tmp/in.journal
+  - name: systemd-journal-upload
+    dependencies:
+      runtime:
+        - systemd=${{package.full-version}}
+        - libcurl=8.23.0-r0
+    pipeline:
+      - name: Move the journal uploader, its unit and config out of the main package
+        runs: |
+          d="${{targets.destdir}}"
+          s="${{targets.subpkgdir}}"
+          install -d "$s/usr/lib/systemd/system" "$s/etc/systemd"
+          mv "$d/usr/lib/systemd/systemd-journal-upload" "$s/usr/lib/systemd/"
+          mv "$d/usr/lib/systemd/system/systemd-journal-upload.service" "$s/usr/lib/systemd/system/"
+          mv "$d/etc/systemd/journal-upload.conf" "$s/etc/systemd/"
+    test:
+      environment:
+        contents:
+          keyring:
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+            - systemd-journal-remote=${{package.full-version}}
+      pipeline:
+        - name: Uploader executes and support files are present
+          runs: |
+            /usr/lib/systemd/systemd-journal-upload --version
+            test -f /usr/lib/systemd/system/systemd-journal-upload.service
+            test -f /etc/systemd/journal-upload.conf
+        - name: Uploads a journal to systemd-journal-remote over HTTP
+          runs: |
+            printf '__REALTIME_TIMESTAMP=1700000000000000\n__MONOTONIC_TIMESTAMP=1000000\n_BOOT_ID=0123456789abcdef0123456789abcdef\nMESSAGE=melange-upload-test\n\n' \
+              | /usr/lib/systemd/systemd-journal-remote --output=/tmp/src.journal -
+            mkdir -p /tmp/remote
+            /usr/lib/systemd/systemd-journal-remote --listen-http=127.0.0.1:19532 \
+              --output=/tmp/remote/ &
+            pid=$!
+            sleep 2
+            timeout 30 /usr/lib/systemd/systemd-journal-upload --follow=no \
+              --file=/tmp/src.journal --url=http://127.0.0.1:19532
+            sleep 1
+            kill $pid
+            wait $pid || true
+            grep -rqa melange-upload-test /tmp/remote
   - name: ukify
     pipeline:
       - name: Install the UKI builder
@@ -313,12 +432,13 @@ subpackages:
         contents:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
           repositories:
-            - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.24.2-r0
-            - busybox=1.37.0-r31
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
             - binutils=2.45.1-r1
             - py3-pefile=2024.8.26-r2
       pipeline:
@@ -331,12 +451,13 @@ test:
     contents:
       keyring:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
       repositories:
-        - https://dl-cdn.alpinelinux.org/alpine/v3.24/main
-        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.24/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.24.2-r0
-        - busybox=1.37.0-r31
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
   pipeline:
     - name: Core tools are present
       runs: |
@@ -378,6 +499,13 @@ test:
         test -f /usr/share/dbus-1/system-services/org.freedesktop.systemd1.service
         test -f /usr/share/dbus-1/system.d/org.freedesktop.systemd1.conf
         test -f /usr/share/dbus-1/system.d/org.freedesktop.login1.conf
+    - name: Remote journal and IMDS components are not in the main package
+      runs: |
+        for f in /usr/lib/systemd/systemd-journal-remote /usr/lib/systemd/systemd-journal-upload \
+          /usr/lib/systemd/systemd-journal-gatewayd /usr/lib/systemd/systemd-imdsd \
+          /etc/systemd/journal-remote.conf /etc/systemd/journal-upload.conf; do
+          test ! -e "$f" || { echo "unexpected: $f" >&2; exit 1; }
+        done
 
 update:
   enabled: true

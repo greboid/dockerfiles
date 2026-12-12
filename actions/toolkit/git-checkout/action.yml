@@ -32,7 +32,7 @@ outputs:
     description: The commit SHA that was checked out
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/git-checkout:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-git-checkout:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

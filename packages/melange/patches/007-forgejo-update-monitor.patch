@@ -38,10 +38,10 @@ index b4c3a09..ca67f66 100644
  
  Git uses vanilla git to check for updates.  This is useful for projects that use unsupported Git Provider APIs.
 diff --git i/pkg/config/config.go w/pkg/config/config.go
-index 4d1326f..edc8fc0 100644
+index b227287..297059f 100644
 --- i/pkg/config/config.go
 +++ w/pkg/config/config.go
-@@ -1041,6 +1041,8 @@ type Update struct {
+@@ -1042,6 +1042,8 @@ type Update struct {
  	ReleaseMonitor *ReleaseMonitor `json:"release-monitor,omitempty" yaml:"release-monitor,omitempty"`
  	// The configuration block for updates tracked via the Github API
  	GitHubMonitor *GitHubMonitor `json:"github,omitempty" yaml:"github,omitempty"`
@@ -50,7 +50,7 @@ index 4d1326f..edc8fc0 100644
  	// The configuration block for updates tracked via Git
  	GitMonitor *GitMonitor `json:"git,omitempty" yaml:"git,omitempty"`
  	// The configuration block for updates tracked via OCI image tags
-@@ -1071,6 +1073,25 @@ type ReleaseMonitor struct {
+@@ -1072,6 +1074,25 @@ type ReleaseMonitor struct {
  	VersionFilterPrefix string `json:"version-filter-prefix,omitempty" yaml:"version-filter-prefix,omitempty"`
  }
  
@@ -76,7 +76,7 @@ index 4d1326f..edc8fc0 100644
  // VersionHandler is an interface that defines methods for retrieving version filtering and stripping parameters.
  // It is used to provide a common interface for handling version-related operations for different types of version monitors.
  type VersionHandler interface {
-@@ -1175,6 +1196,26 @@ func (ghm *GitHubMonitor) GetFilterContains() string {
+@@ -1176,6 +1197,26 @@ func (ghm *GitHubMonitor) GetFilterContains() string {
  	return ghm.TagFilterContains
  }
  
@@ -103,7 +103,7 @@ index 4d1326f..edc8fc0 100644
  // GetStripPrefix returns the prefix that should be stripped from the ReleaseMonitor version.
  func (rm *ReleaseMonitor) GetStripPrefix() string {
  	return rm.StripPrefix
-@@ -1541,6 +1582,18 @@ func replaceUpdate(r *strings.Replacer, in Update) Update {
+@@ -1542,6 +1583,18 @@ func replaceUpdate(r *strings.Replacer, in Update) Update {
  		}
  	}
  

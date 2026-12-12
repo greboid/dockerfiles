@@ -12,7 +12,7 @@ inputs:
     default: 'false'
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/go-test:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-go-test:latest
   args:
     - -packages=${{ inputs.packages }}
     - -flags=${{ inputs.flags }}

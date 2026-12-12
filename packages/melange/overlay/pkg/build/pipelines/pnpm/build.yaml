@@ -1,0 +1,22 @@
+name: Build packages of a pnpm workspace.
+
+inputs:
+  working-directory:
+    description: |
+      Directory containing the workspace's root package.json. Defaults to
+      the workspace root. Requires pnpm (installed by pnpm/install).
+    default: "."
+
+  filters:
+    description: |
+      Space-separated pnpm --filter selectors, built sequentially in the
+      order listed so that inter-package build dependencies are
+      respected, e.g. "@immich/sdk immich immich-web".
+    required: true
+
+pipeline:
+  - runs: |
+      cd ${{inputs.working-directory}}
+      for f in ${{inputs.filters}}; do
+        pnpm --filter "$f" build
+      done

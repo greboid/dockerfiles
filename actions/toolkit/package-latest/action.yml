@@ -29,7 +29,7 @@ outputs:
     description: The version a new release should use — the latest with its patch component incremented, or the prefix (plus 0) when nothing matched
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/package-latest:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-package-latest:latest
   env:
     TOKEN: ${{ inputs.token }}
   args:

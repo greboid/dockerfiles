@@ -1,0 +1,143 @@
+archs:
+  - x86_64
+
+contents:
+  keyring:
+    - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+    - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+  repositories:
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+    - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+    - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+  packages:
+    - osimage-baselayout=1.0.0-r6
+    - busybox-binsh=1.38.0-r9
+    - ssl_client=1.38.0-r9
+    - musl=1.2.6-r7
+    - libgcc=15.2.0-r9
+    - musl-utils=1.2.6-r7
+    - ca-certificates-bundle=20261020-r11
+    - tzdata=2026f-r0
+    - os-release=3.25.0-r0
+    - systemd=262.2-r7
+    - systemd-boot=262.2-r7
+    - systemd-efistub=262.2-r7
+    - bootc=1.17.6-r1
+    - podman=6.2.1-r0
+    - osimage-upgrade=1.0.0-r40
+    - skopeo=1.25.2-r0
+    - zstd=1.6.0-r1
+    - osimage-kernel=7.3.8-r4
+    - osimage-kernel-initramfs=7.3.8-r4
+    - linux-firmware-none=20261124-r0
+    - osimage-wifi=1.0.0-r1
+    - osimage-config=2.0.0-r4
+    - osimage-boot=1.0.0-r3
+    - osimage-access=1.0.0-r2
+    - e2fsprogs=1.47.4-r0
+    - agetty=2.42.4-r3
+    - util-linux-misc=2.42.4-r3
+    - findmnt=2.42.4-r3
+    - lsblk=2.42.4-r3
+    - setpriv=2.42.4-r3
+    - fstrim=2.42.4-r3
+    - qemu-guest-agent=11.1.4-r0
+    - qemu-guest-agent-systemd=1.0.0-r4
+    - osimage-dbus=1.16.4-r2
+    - erofs-utils=1.9.4-r1
+    - tailscale=1.106.4-r7
+    - docker=29.10.2-r0
+    - docker-cli=29.10.2-r0
+    - containerd-systemd=2.4.3-r0
+    - docker-cli-compose=5.8.1-r9
+    - doas-pam=6.8.2-r9
+    - pam-rssh=1.2.1-r10
+    - doas-sudo-shim=0.2.0-r0
+    - nftables=1.1.7-r1
+    - git=2.56.1-r0
+    - nano=9.3-r0
+    - tpm2-tss=4.1.2-r0
+    - tpm2-tss-esys=4.1.2-r0
+    - tpm2-tss-rc=4.1.2-r0
+    - tpm2-tss-tctildr=4.1.2-r0
+    - tpm2-tss-tcti-device=4.1.2-r0
+    - drover=0.0.56-r1
+    - runcage=0.4.1-r5
+    - vector=0.62.0-r1
+    - vector-config-journald=1.0.0-r15
+    - librdkafka=2.16.0-r0
+    - zlib-ng=2.3.3-r0
+
+paths:
+  - path: /boot
+    type: directory
+    permissions: 0o755
+  - path: /sysroot
+    type: directory
+    permissions: 0o755
+
+accounts:
+  run-as: 0
+  users:
+    - uid: 994
+      username: messagebus
+      homedir: /
+      shell: /usr/bin/nologin
+    - uid: 993
+      gid: 993
+      username: systemd-network
+      homedir: /
+      shell: /usr/bin/nologin
+    - uid: 992
+      gid: 992
+      username: systemd-resolve
+      homedir: /
+      shell: /usr/bin/nologin
+    - uid: 991
+      gid: 991
+      username: systemd-timesync
+      homedir: /
+      shell: /usr/bin/nologin
+    - uid: 1000
+      gid: 1000
+      username: greboid
+      homedir: /var/home/greboid
+      shell: /bin/sh
+  groups:
+    - gid: 994
+      groupname: messagebus
+    - gid: 993
+      groupname: systemd-network
+    - gid: 992
+      groupname: systemd-resolve
+    - gid: 991
+      groupname: systemd-timesync
+    - gid: 990
+      groupname: docker
+      members: [greboid]
+    - gid: 989
+      groupname: systemd-journal
+      members: [greboid]
+    - gid: 988
+      groupname: empower
+    - gid: 987
+      groupname: clock
+    - gid: 986
+      groupname: render
+    - gid: 985
+      groupname: sgx
+    - gid: 10
+      groupname: wheel
+      members: [greboid]
+    - gid: 1000
+      groupname: greboid
+
+environment:
+  LANG: C.UTF-8
+  SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+
+annotations:
+  containers.bootc: "1"
+  org.opencontainers.image.title: wifi
+  org.opencontainers.image.vendor: Greboid
+  org.opencontainers.image.description: Alpine + systemd + bootc (composefs) bootable OS (osimage wifi image, Intel AX210 + iwd)

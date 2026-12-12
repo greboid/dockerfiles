@@ -1,5 +1,5 @@
 name: docker-login
-description: Replacement for docker/login-action (no Node.js); logs credentials into a docker config that later steps (and docker-push) find, verified via buildah login
+description: Replacement for docker/login-action (no Node.js); logs credentials into a docker config that later steps (and docker-push) find, verified against the registry v2 API
 inputs:
   registry:
     description: Registry to log in to; with no inputs at all, defaults to the Forgejo instance of this workflow using GITHUB_TOKEN
@@ -21,7 +21,7 @@ inputs:
     default: 'false'
 runs:
   using: docker
-  image: docker://git.mouse-lake.ts.net/actions/toolkit/docker-login:dev
+  image: docker://git.mouse-lake.ts.net/containers/actions-docker-login:latest
   env:
     PASSWORD: ${{ inputs.password }}
     GHCR: ${{ inputs.ghcr }}
