@@ -26,6 +26,7 @@
 #   SYNC_AUDIENCE   audience of the Forgejo Authorized Integration (required)
 #
 # Runs only in Forgejo Actions, with enable-openid-connect set in the workflow.
+# The commit identity comes from the GIT_AUTHOR_* and GIT_COMMITTER_* variables.
 
 set -euo pipefail
 
@@ -76,18 +77,8 @@ api_get() {
 	printf '%s\n' "$body"
 }
 
-user_json="$(api_get user)"
-AUTH_USER="$(jq -r .login <<<"$user_json")"
-AUTH_EMAIL="$(jq -r .email <<<"$user_json")"
-AUTHED_BASE="https://${AUTH_USER}:${TOKEN}@${FORGEJO_URL#https://}"
-
-# Commit identity for CI environments with no configured user.
-if [ -z "$(git config user.name || true)" ]; then
-	export GIT_AUTHOR_NAME="$AUTH_USER" GIT_COMMITTER_NAME="$AUTH_USER"
-fi
-if [ -z "$(git config user.email || true)" ]; then
-	export GIT_AUTHOR_EMAIL="$AUTH_EMAIL" GIT_COMMITTER_EMAIL="$AUTH_EMAIL"
-fi
+# Forgejo ignores the username when the password is an ID token.
+AUTHED_BASE="https://oidc:${TOKEN}@${FORGEJO_URL#https://}"
 
 tmp="$(mktemp -d)"
 entries="$tmp/entries.tsv" # full_name, name, branch, clone_url, empty, archived
@@ -124,7 +115,7 @@ fetch_repos() {
 	local _full name branch clone_url org url sha
 	while IFS=$'\t' read -r _full name branch clone_url _empty _archived; do
 		org="${_full%%/*}"
-		url="${clone_url/https:\/\//https:\/\/${AUTH_USER}:${TOKEN}@}"
+		url="${clone_url/https:\/\//https:\/\/oidc:${TOKEN}@}"
 		git fetch -q --no-tags --depth 1 "$url" "$branch"
 		sha="$(git rev-parse -q --verify FETCH_HEAD)"
 		printf '%s\t%s\t%s\n' "$org" "$name" "$sha" >>"$shas"
