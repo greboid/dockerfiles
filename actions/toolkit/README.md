@@ -20,6 +20,8 @@ Actions for [Forgejo Runner](https://forgejo.org/docs/latest/user/actions/). Eac
 | [`docker-build`](docker-build/)         | Build a container image                                       |
 | [`docker-push`](docker-push/)           | Build and push a container image                              |
 | [`oidc-token`](oidc-token/)             | Fetch an ID token for an Authorized Integration               |
+| [`apk-publish`](apk-publish/)           | Publish apk files to a Forgejo registry                       |
+| [`generic-publish`](generic-publish/)   | Publish files to the generic package registry                 |
 | [`package-latest`](package-latest/)     | Find the latest and next version of a registry package        |
 | [`apko-changelog`](apko-changelog/)     | Changelog message from two apko lock files                    |
 

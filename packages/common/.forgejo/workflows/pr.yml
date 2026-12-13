@@ -10,39 +10,5 @@ jobs:
       - name: Checkout package repo
         uses: actions/toolkit/git-checkout@master
 
-      - name: Collect optional lint overrides
-        run: |
-          touch lint.args
-
-      - name: Generate a throwaway signing key
-        run: |
-          set -eu
-          mkdir -p keys
-          melange keygen keys/packages.rsa
-          openssl rsa -in keys/packages.rsa -pubout -out keys/packages.rsa.pub 2>/dev/null
-          head -1 keys/packages.rsa.pub | grep -q 'BEGIN PUBLIC KEY'
-
-      - name: Build package
-        run: |
-          set -eu
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          melange build melange.yaml \
-            --arch x86_64 \
-            --namespace packages \
-            --git-repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --signing-key keys/packages.rsa \
-            --keyring-append "$PWD/keys/packages.rsa.pub" \
-            --keyring-append "$ORG_KEY" \
-            $(cat lint.args) \
-            --cache-dir "${GOMODCACHE:-./melange-cache/}" \
-            --out-dir dist
-
-      - name: Test package
-        run: |
-          set -eu
-          melange test melange.yaml \
-            --arch x86_64 \
-            --source-dir . \
-            --keyring-append "$PWD/keys/packages.rsa.pub" \
-            --repository-append "$PWD/dist" \
-            --keyring-append "$ORG_KEY"
+      - name: Build and test package
+        run: melange-build

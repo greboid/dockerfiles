@@ -1,7 +1,7 @@
 package:
   name: gocredits
   version: 1.1.0
-  epoch: 8
+  epoch: 9
   description: Create a CREDITS file from the LICENSE and NOTICE files of Go module dependencies
   target-architecture:
     - x86_64
@@ -50,7 +50,17 @@ pipeline:
       output: gocredits
       ldflags: -X github.com/Songmu/gocredits.revision=b80b677
   - uses: license/install
-  - uses: go/credits
+  # go/credits needs a published gocredits; use the one just built.
+  - name: Install the Go dependency credits
+    runs: |
+      modcache=/var/cache/melange
+      if [ ! -d "$modcache" ] && [ -d go-package-cache ]; then
+        # Out of sight of the walk over the source tree.
+        mv go-package-cache .go-package-cache
+        modcache="$PWD/.go-package-cache"
+      fi
+      GOMODCACHE="$modcache" GOTELEMETRY=off "${{targets.destdir}}/usr/bin/gocredits" . \
+        > "${{targets.destdir}}/usr/share/licenses/${{package.name}}/CREDITS"
 
 test:
   environment:

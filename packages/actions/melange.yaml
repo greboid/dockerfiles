@@ -1,6 +1,6 @@
 package:
   name: actions
-  version: 0.1.4
+  version: 0.1.5
   epoch: 0
   description: Forgejo Actions toolkit binaries (one subpackage per action)
   target-architecture:
@@ -35,6 +35,11 @@ pipeline:
       go test ./...
   - uses: go/build
     with:
+      packages: ./apk-publish/cmd
+      output: action-apk-publish
+      static: "true"
+  - uses: go/build
+    with:
       packages: ./apko-changelog/cmd
       output: action-apko-changelog
       static: "true"
@@ -52,6 +57,11 @@ pipeline:
     with:
       packages: ./docker-push/cmd
       output: action-docker-push
+      static: "true"
+  - uses: go/build
+    with:
+      packages: ./generic-publish/cmd
+      output: action-generic-publish
       static: "true"
   - uses: go/build
     with:
@@ -117,6 +127,37 @@ pipeline:
   - uses: go/credits
 
 subpackages:
+  - name: action-apk-publish
+    description: Forgejo action binary to publish apk files to a Forgejo registry
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-apk-publish" "${{targets.subpkgdir}}/usr/bin/action-apk-publish"
+          rm "${{targets.destdir}}/usr/bin/action-apk-publish"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-apk-publish"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-apk-publish
+            files: /usr/share/licenses/action-apk-publish/LICENSE /usr/share/licenses/action-apk-publish/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-apk-publish >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "no repository input" /tmp/out.log
   - name: action-apko-changelog
     description: Forgejo action binary to summarise apko lock file changes
     dependencies:
@@ -251,6 +292,37 @@ subpackages:
           runs: |
             buildah --version
             ls /usr/libexec/podman/netavark
+  - name: action-generic-publish
+    description: Forgejo action binary to publish files to the Forgejo generic registry
+    dependencies:
+      runtime:
+        - ca-certificates-bundle=20261020-r11
+    pipeline:
+      - runs: |
+          install -Dm755 "${{targets.destdir}}/usr/bin/action-generic-publish" "${{targets.subpkgdir}}/usr/bin/action-generic-publish"
+          rm "${{targets.destdir}}/usr/bin/action-generic-publish"
+          mkdir -p "${{targets.subpkgdir}}/usr/share/licenses"
+          cp -r "${{targets.destdir}}/usr/share/licenses/actions" "${{targets.subpkgdir}}/usr/share/licenses/action-generic-publish"
+    test:
+      environment:
+        contents:
+          repositories:
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+            - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+            - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+          packages:
+            - os-release=3.25.0-r0
+            - busybox=1.38.0-r9
+      pipeline:
+        - uses: test/paths
+          with:
+            executables: /usr/bin/action-generic-publish
+            files: /usr/share/licenses/action-generic-publish/LICENSE /usr/share/licenses/action-generic-publish/CREDITS
+        - name: Fails without workflow inputs
+          runs: |
+            cd "$(mktemp -d)"
+            env -i PATH="$PATH" HOME=/tmp /usr/bin/action-generic-publish >/tmp/out.log 2>&1 </dev/null && exit 1
+            grep -qF "package and version inputs are required" /tmp/out.log
   - name: action-git-checkout
     description: Forgejo action binary to check out the workflow repository
     dependencies:

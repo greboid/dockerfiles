@@ -42,13 +42,11 @@ jobs:
         uses: actions/toolkit/git-checkout@master
 
       - name: Checkout common
-        env:
-          COMMON_REF: ${{ github.action_ref }}
-        run: |
-          set -eu
-          apk add --no-cache git
-          git clone --depth 1 "--branch=${COMMON_REF:-master}" \
-            "$GITHUB_SERVER_URL/osimage/common.git" common
+        uses: actions/toolkit/git-checkout@master
+        with:
+          repository: osimage/common
+          ref: master
+          path: common
 
       - name: Trust the org repository and install build tools
         run: |

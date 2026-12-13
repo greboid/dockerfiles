@@ -12,152 +12,18 @@ jobs:
       - name: Checkout package repo
         uses: actions/toolkit/git-checkout@master
 
-      - name: Resolve publish registry
-        run: |
-          set -eu
-          # Publish to the org registry release the recipe builds against.
-          REGISTRY_BASE="${GITHUB_SERVER_URL%/}/api/packages/packages/alpine/"
-          repos=$(grep -oE 'https://[^[:space:]"'"'"']+' melange.yaml | sort -u | while read -r u; do
-            case "$u" in "${REGISTRY_BASE}"v*/main) echo "$u" ;; esac
-          done)
-          case "$(printf '%s\n' "$repos" | grep -c .):$repos" in
-            1:"${REGISTRY_BASE}"v[0-9]*.[0-9]*/main) ;;
-            *) echo "melange.yaml must list exactly one ${REGISTRY_BASE}vX.Y/main repository, found: ${repos:-none}" >&2; exit 1 ;;
-          esac
-          echo "ORG_REPO=$repos" >> "$GITHUB_ENV"
-          echo "publishing to $repos"
+      # Fails on a bad recipe before the build rather than after it.
+      - name: Check publish registry
+        uses: actions/toolkit/apk-publish@master
+        with:
+          publish: 'false'
 
-      - name: Collect optional lint overrides
-        run: |
-          touch lint.args
-
-      - name: Write signing key
+      - name: Build and test package
         env:
           APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
-        run: |
-          set -eu
-          mkdir -p keys
-          if [ -n "$APK_SIGNING_KEY" ]; then
-            printf '%s\n' "$APK_SIGNING_KEY" > keys/packages.rsa
-          else
-            melange keygen keys/packages.rsa
-          fi
-          openssl rsa -in keys/packages.rsa -pubout -out keys/packages.rsa.pub 2>/dev/null
-          head -1 keys/packages.rsa.pub | grep -q 'BEGIN PUBLIC KEY'
-
-      - name: Build package
-        env:
-          VM_URL: https://vm.mouse-lake.ts.net
-        run: |
-          set -eu
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          # rusage misses work inside the bwrap sandbox; the job cgroup sees it all.
-          cpustat() { sed -n "s/^$1 //p" /sys/fs/cgroup/cpu.stat 2>/dev/null; }
-          cg_user0=$(cpustat user_usec); cg_sys0=$(cpustat system_usec)
-          start=$(date +%s)
-          status=0
-          /usr/bin/time -v -o time.txt melange build melange.yaml \
-            --arch x86_64 \
-            --namespace packages \
-            --git-repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --signing-key keys/packages.rsa \
-            --keyring-append "$PWD/keys/packages.rsa.pub" \
-            --keyring-append "$ORG_KEY" \
-            $(cat lint.args) \
-            --cache-dir "${GOMODCACHE:-./melange-cache/}" \
-            --out-dir dist || status=$?
-          wall=$(( $(date +%s) - start ))
-          cat time.txt >&2 || true
-          field() { sed -n "s/^[[:space:]]*$1: //p" time.txt 2>/dev/null; }
-          user=$(field 'User time (seconds)')
-          sys=$(field 'System time (seconds)')
-          cg_user1=$(cpustat user_usec); cg_sys1=$(cpustat system_usec)
-          if [ -n "$cg_user0" ] && [ -n "$cg_user1" ]; then
-            user=$(awk "BEGIN{printf \"%.2f\", ($cg_user1-$cg_user0)/1e6}")
-            sys=$(awk "BEGIN{printf \"%.2f\", ($cg_sys1-$cg_sys0)/1e6}")
-          fi
-          # Largest process melange itself waited on; excludes the sandboxed build.
-          rss_kb=$(field 'Maximum resident set size (kbytes)')
-          labels="repo=\"$GITHUB_REPOSITORY\",host=\"$(hostname)\",status=\"$status\""
-          cat > metrics.txt <<EOF
-          ci_build_wall_seconds{$labels} $wall
-          ci_build_user_seconds{$labels} ${user:-0}
-          ci_build_system_seconds{$labels} ${sys:-0}
-          ci_build_max_rss_bytes{$labels} $(( ${rss_kb:-0} * 1024 ))
-          EOF
-          # Whole job container, all processes; cgroup v2 only.
-          if peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null) && [ -n "$peak" ]; then
-            echo "ci_build_cgroup_peak_bytes{$labels} $peak" >> metrics.txt
-          fi
-          cat metrics.txt
-          curl -fsS --retry 3 --max-time 10 --data-binary @metrics.txt \
-            "$VM_URL/api/v1/import/prometheus" || echo "metrics push failed" >&2
-          exit "$status"
-
-      - name: Test package
-        run: |
-          set -eu
-          melange test melange.yaml \
-            --arch x86_64 \
-            --source-dir . \
-            --keyring-append "$PWD/keys/packages.rsa.pub" \
-            --repository-append "$PWD/dist" \
-            --keyring-append "$ORG_KEY"
-
-      - name: Get packages token
-        id: auth
-        uses: actions/toolkit/oidc-token@master
-        with:
-          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+        run: melange-build -metrics-url https://vm.mouse-lake.ts.net
 
       - name: Publish package
-        env:
-          JWT: ${{ steps.auth.outputs.token }}
-        run: |
-          set -eu
-          for apk in dist/x86_64/*.apk; do
-            name=$(basename "$apk")
-            echo "deleting previous: $name"
-            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-              -H "Authorization: Bearer $JWT" \
-              -X DELETE "$ORG_REPO/x86_64/$name") || code=000
-            case "$code" in
-              200|201|204|404) ;;
-              *) echo "unexpected delete status $code for $name" >&2; exit 1 ;;
-            esac
-            echo "publishing: $apk"
-            curl -fsS --retry 3 \
-              -H "Authorization: Bearer $JWT" \
-              -F "file=@$apk" \
-              -X PUT \
-              "$ORG_REPO"
-          done
-
-      - name: Link packages to this repo
-        env:
-          JWT: ${{ steps.auth.outputs.token }}
-        run: |
-          set -eu
-          owner="${GITHUB_REPOSITORY%%/*}"
-          repo="${GITHUB_REPOSITORY#*/}"
-          for apk in dist/x86_64/*.apk; do
-            name=$(basename "$apk" | rev | cut -d- -f3- | rev)
-            code=$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
-              -H "Authorization: Bearer $JWT" \
-              -X POST "$GITHUB_SERVER_URL/api/v1/packages/$owner/alpine/$name/-/link/$repo")
-            case "$code" in
-              201|400) ;;
-              *) echo "unexpected link status $code for $name" >&2; exit 1 ;;
-            esac
-            echo "linked $name to $owner/$repo"
-          done
-
-      - name: Verify round trip
-        run: |
-          set -eu
-          for apk in dist/x86_64/*.apk; do
-            name=$(basename "$apk")
-            curl -fsSL --retry 3 -o /tmp/roundtrip.apk "$ORG_REPO/x86_64/$name"
-            test "$(sha256sum /tmp/roundtrip.apk | cut -d' ' -f1)" = "$(sha256sum "$apk" | cut -d' ' -f1)"
-            echo "published $name"
-          done
+        uses: actions/toolkit/apk-publish@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5

@@ -21,5 +21,5 @@ jobs:
     uses: osimage/common/.forgejo/workflows/build-iso.yml@master
     with:
       installer-ref: ${{ inputs.installer-ref }}
-      version: ${{ inputs.version }}
+      iso-version: ${{ inputs.version }}
     secrets: inherit

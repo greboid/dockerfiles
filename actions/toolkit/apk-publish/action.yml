@@ -1,0 +1,43 @@
+name: apk-publish
+description: Publish apk files to a Forgejo Alpine registry, link the packages to this repository and check them by downloading them again. Uploads before deleting, so a failed upload leaves the published package in place.
+inputs:
+  files:
+    description: Whitespace-separated apk paths or globs; each file's architecture is the name of the directory it is in
+    default: 'dist/*/*.apk'
+  repository:
+    description: Registry URL to publish to (<server>/api/packages/<owner>/alpine/<branch>/<repository>); defaults to the one the recipe lists for this repository's owner
+    default: ''
+  recipe:
+    description: melange recipe to read the registry URL from when repository is not set
+    default: melange.yaml
+  publish:
+    description: Publish the files; 'false' only resolves the registry URL, to catch a bad recipe before a long build
+    default: 'true'
+  link:
+    description: Link the packages to the workflow's repository
+    default: 'true'
+  token:
+    description: Access token; takes precedence over audience, then the job token
+    default: ''
+  audience:
+    description: Audience of a Forgejo Authorized Integration; used when token is not set (requires enable-openid-connect set to true in the workflow)
+    default: ''
+  debug:
+    description: Enable debug logging
+    default: 'false'
+outputs:
+  repository:
+    description: The registry URL
+runs:
+  using: docker
+  image: docker://git.mouse-lake.ts.net/containers/actions-apk-publish:latest
+  env:
+    TOKEN: ${{ inputs.token }}
+  args:
+    - -files=${{ inputs.files }}
+    - -repository=${{ inputs.repository }}
+    - -recipe=${{ inputs.recipe }}
+    - -publish=${{ inputs.publish }}
+    - -link=${{ inputs.link }}
+    - -audience=${{ inputs.audience }}
+    - -debug=${{ inputs.debug }}

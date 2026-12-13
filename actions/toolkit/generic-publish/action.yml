@@ -1,0 +1,43 @@
+name: generic-publish
+description: Publish files to this instance's generic package registry and check them by downloading them again. Uploads before deleting, so a failed upload leaves the published file in place.
+inputs:
+  package:
+    description: Package name
+    required: true
+  version:
+    description: Package version
+    required: true
+  files:
+    description: Whitespace/newline-separated files to upload, each as path (globs allowed) or name=path to rename; {version} in a name becomes the published version
+    required: true
+  owner:
+    description: Owner of the package; defaults to the workflow's repository owner
+    default: ''
+  on-conflict:
+    description: What to do when a different file already exists - error, replace (that file) or revision (publish as version-r2, -r3... instead, decided by the first file)
+    default: error
+  token:
+    description: Access token; takes precedence over audience, then the job token
+    default: ''
+  audience:
+    description: Audience of a Forgejo Authorized Integration; used when token is not set (requires enable-openid-connect set to true in the workflow)
+    default: ''
+  debug:
+    description: Enable debug logging
+    default: 'false'
+outputs:
+  version:
+    description: The version the files were published as
+runs:
+  using: docker
+  image: docker://git.mouse-lake.ts.net/containers/actions-generic-publish:latest
+  env:
+    TOKEN: ${{ inputs.token }}
+  args:
+    - -package=${{ inputs.package }}
+    - -version=${{ inputs.version }}
+    - -files=${{ inputs.files }}
+    - -owner=${{ inputs.owner }}
+    - -on-conflict=${{ inputs.on-conflict }}
+    - -audience=${{ inputs.audience }}
+    - -debug=${{ inputs.debug }}

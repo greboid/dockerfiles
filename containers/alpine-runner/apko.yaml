@@ -35,6 +35,7 @@ contents:
     - apko=1.5.14-r0
     - melange=0.61.1-r31
     - apko-publish=0.1.0-r6
+    - melange-build=0.2.0-r0
 
 accounts:
   run-as: 0
