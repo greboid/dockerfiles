@@ -15,6 +15,7 @@ var (
 	ldflags  = flag.String("ldflags", "", "Flags passed to -ldflags verbatim")
 	packages = flag.String("packages", "", "Space-separated package patterns to build")
 	output   = flag.String("output", "", "Output path or binary name, relative to the workspace")
+	path     = flag.String("path", ".", "Directory of the module to build, relative to the workspace")
 	debug    = flag.Bool("debug", false, "Enable debug logging")
 )
 
@@ -29,6 +30,7 @@ func main() {
 		Ldflags:  *ldflags,
 		Packages: *packages,
 		Output:   *output,
+		Path:     *path,
 	}
 	if err := gobuild.Run(context.Background(), c, log, in); err != nil {
 		fmt.Fprintf(os.Stderr, "[go-build] ERROR: %v\n", err)

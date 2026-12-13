@@ -87,13 +87,12 @@ func WithoutEnvKey(env []string, key string) []string {
 	return out
 }
 
-// RequiresGoMod errors when the workspace has no go.mod, with a
-// message naming what the action would have done with the module.
-func RequiresGoMod(c *gha.Context, what string) error {
-	if info, err := os.Stat(filepath.Join(c.Workspace, "go.mod")); err == nil && !info.IsDir() {
+// RequiresGoMod errors when dir has no go.mod, with a message naming what the action would have done with the module.
+func RequiresGoMod(dir, what string) error {
+	if info, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && !info.IsDir() {
 		return nil
 	}
-	return fmt.Errorf("no go.mod in the workspace; %s the module at the workspace root", what)
+	return fmt.Errorf("no go.mod in %s; %s the module there", dir, what)
 }
 
 // ModuleName returns the module path declared in the go.mod at path.

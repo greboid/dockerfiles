@@ -26,7 +26,7 @@ type Inputs struct{}
 
 // Run checks every module .go file and fails with the offenders.
 func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error {
-	if err := gotool.RequiresGoMod(c, "go-lint checks"); err != nil {
+	if err := gotool.RequiresGoMod(c.Workspace, "go-lint checks"); err != nil {
 		return err
 	}
 

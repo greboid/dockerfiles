@@ -85,16 +85,9 @@ build_package() {
 	if ! curl -fsS -o /dev/null "$ORG_REPO/x86_64/APKINDEX.tar.gz" 2>/dev/null; then
 		sed -i "\#$ORG_REPO\"\{0,1\}\$#d" "$recipe"
 	fi
-	step "$1: build"
-	SOURCE_DATE_EPOCH=$(git -C "src/$1" log -1 --format=%ct) \
-		melange build "$recipe" --arch x86_64 --namespace packages \
-		--git-repo-url "$SERVER/packages/$1" \
-		--signing-key "$PWD/keys/packages.rsa" --keyring-append "$PWD/keys/packages.rsa.pub" \
-		--keyring-append "$ORG_KEY" --cache-dir "$PWD/cache" --out-dir dist
-	step "$1: test"
-	melange test "$recipe" --arch x86_64 --source-dir "src/$1" \
-		--keyring-append "$PWD/keys/packages.rsa.pub" --keyring-append "$ORG_KEY" \
-		--repository-append "$PWD/dist"
+	step "$1: build and test"
+	GOMODCACHE="$PWD/cache" melange-build -config "$recipe" -out-dir dist \
+		-git-repo-url "$SERVER/packages/$1"
 	# The package the planner looks for goes last, so it marks the recipe as done.
 	main=$(ls dist/x86_64/"$2"-[0-9]*.apk)
 	for apk in dist/x86_64/*.apk; do
@@ -146,14 +139,9 @@ depbot alpine-bootstrap-prepare src --alpine-release "$release" --forgejo-url "$
 if [ -s plan.tsv ]; then
 	step "building melange"
 	build_melange
-	if [ -n "$APK_SIGNING_KEY" ]; then
-		(umask 077 && printf '%s\n' "$APK_SIGNING_KEY" >keys/packages.rsa)
-		openssl rsa -in keys/packages.rsa -pubout -out keys/packages.rsa.pub 2>/dev/null
-	else
-		melange keygen keys/packages.rsa
-	fi
-	unset APK_SIGNING_KEY
+	go build -C src/melange-build -o /usr/local/bin/melange-build ./cmd/melange-build
 	while read -r repo pkg _ <&3; do build_package "$repo" "$pkg"; done 3<plan.tsv
+	unset APK_SIGNING_KEY
 fi
 
 step "installing apko"

@@ -88,15 +88,14 @@ func TestWithoutEnvKey(t *testing.T) {
 
 func TestRequiresGoMod(t *testing.T) {
 	dir := t.TempDir()
-	c := &gha.Context{Workspace: dir}
-	if err := RequiresGoMod(c, "go-test tests"); err == nil ||
-		!strings.Contains(err.Error(), "go-test tests the module at the workspace root") {
+	if err := RequiresGoMod(dir, "go-test tests"); err == nil ||
+		!strings.Contains(err.Error(), "no go.mod in "+dir+"; go-test tests") {
 		t.Errorf("missing go.mod should error naming the action, got %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := RequiresGoMod(c, "go-test tests"); err != nil {
+	if err := RequiresGoMod(dir, "go-test tests"); err != nil {
 		t.Errorf("present go.mod should pass, got %v", err)
 	}
 }

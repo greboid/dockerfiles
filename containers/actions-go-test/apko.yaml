@@ -20,7 +20,7 @@ contents:
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
     - go=1.27.5-r1
-    - action-go-test=0.1.5-r0
+    - action-go-test=0.1.6-r0
 
 accounts:
   run-as: 0

@@ -23,7 +23,7 @@ type Inputs struct {
 
 // Run executes go test.
 func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error {
-	if err := gotool.RequiresGoMod(c, "go-test tests"); err != nil {
+	if err := gotool.RequiresGoMod(c.Workspace, "go-test tests"); err != nil {
 		return err
 	}
 

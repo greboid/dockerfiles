@@ -31,107 +31,26 @@ jobs:
           path: depbot-src
 
       - name: Build depbot
+        uses: actions/toolkit/go-build@master
         env:
           # depbot may need a newer Go than Alpine ships.
           GOTOOLCHAIN: auto
-        run: |
-          apk add --no-cache go
-          go build -C depbot-src -o /usr/local/bin/depbot ./cmd/depbot
+        with:
+          path: depbot-src
+          packages: ./cmd/depbot
+          output: depbot
 
       - name: Plan the seed
         run: |
           set -eu
-          depbot alpine-bootstrap-prepare src --forgejo-url "$GITHUB_SERVER_URL" > bootstrap.env
+          ./depbot alpine-bootstrap-prepare src --forgejo-url "$GITHUB_SERVER_URL" > bootstrap.env
           tee -a "$GITHUB_ENV" < bootstrap.env
-
-      - name: Write signing key
-        if: ${{ env.SEEDED != 'true' || env.PUBLISH != 'true' }}
-        env:
-          APK_SIGNING_KEY: ${{ env.PUBLISH == 'true' && secrets.APK_SIGNING_KEY || '' }}
-        run: |
-          set -eu
-          mkdir -p keys
-          if [ "$PUBLISH" = true ]; then
-            [ -n "$APK_SIGNING_KEY" ] || { echo "APK_SIGNING_KEY is required to publish" >&2; exit 1; }
-            printf '%s\n' "$APK_SIGNING_KEY" > keys/packages.rsa
-          else
-            melange keygen keys/packages.rsa
-          fi
-          openssl rsa -in keys/packages.rsa -pubout -out keys/packages.rsa.pub 2>/dev/null
-          head -1 keys/packages.rsa.pub | grep -q 'BEGIN PUBLIC KEY'
 
       - name: Migrate, build and test, in plan order
         if: ${{ env.SEEDED != 'true' || env.PUBLISH != 'true' }}
-        run: |
-          set -eu
-          # No build starts after the deadline or runs past the cutoff, to publish
-          # what was built before the runner's 3h limit.
-          deadline=$(( $(date +%s) + 90 * 60 ))
-          cutoff=$(( $(date +%s) + 165 * 60 ))
-          # Refilling a registry needs what it already has; a new or rebuilt seed
-          # must not resolve against it, and may find no index there at all.
-          keep=false
-          if [ "$SEEDED" = false ] && curl -fsS -o /dev/null "$ORG_REPO/x86_64/APKINDEX.tar.gz"; then keep=true; fi
-
-          build() {
-            recipe=src/$1/melange.yaml
-            # Pins resolve against Alpine $RELEASE plus the packages built so far.
-            depbot migrate-alpine "src/$1" \
-              --alpine-release "$RELEASE" \
-              --forgejo-url "$GITHUB_SERVER_URL" \
-              --local-repo dist || return 1
-            git -C "src/$1" --no-pager diff
-            grep -qF "$ORG_REPO" "$recipe" \
-              || { echo "$1: melange.yaml does not use $ORG_REPO after migration" >&2; return 1; }
-            [ "$keep" = true ] || sed -i "\#$ORG_REPO\"\{0,1\}[[:space:]]*\$#d" "$recipe"
-            # Packages needed before they are rebuilt come from the current release.
-            extra=""
-            [ "$2" = - ] || extra="--repository-append $2"
-            lint=$(cat "src/$1/lint.args" 2>/dev/null || true)
-            SOURCE_DATE_EPOCH=$(git -C "src/$1" log -1 --format=%ct)
-            export SOURCE_DATE_EPOCH
-            for attempt in 1 2 3; do
-              echo "== $1: build (attempt $attempt) =="
-              if timeout $(( cutoff - $(date +%s) )) melange build "$recipe" \
-                  --arch x86_64 \
-                  --namespace packages \
-                  --git-repo-url "$GITHUB_SERVER_URL/packages/$1" \
-                  --signing-key keys/packages.rsa \
-                  --keyring-append "$PWD/keys/packages.rsa.pub" \
-                  --keyring-append "$ORG_KEY" \
-                  --repository-append "$PWD/dist" \
-                  $extra $lint \
-                  --out-dir dist; then
-                break
-              fi
-              [ "$attempt" != 3 ] && [ "$(date +%s)" -lt "$deadline" ] || return 1
-              sleep 10
-            done
-            echo "== $1: test =="
-            melange test "$recipe" \
-              --arch x86_64 \
-              --source-dir "src/$1" \
-              --keyring-append "$PWD/keys/packages.rsa.pub" \
-              --keyring-append "$ORG_KEY" \
-              --repository-append "$PWD/dist" \
-              $extra
-          }
-
-          mkdir -p dist
-          failed="" late=""
-          tab=$(printf '\t')
-          while IFS=$tab read -r tool _ seed <&3; do
-            if [ "$(date +%s)" -ge "$deadline" ]; then late="$late $tool"; continue; fi
-            find dist -name '*.apk' | sort > before
-            if ! build "$tool" "$seed"; then
-              if [ "$(date +%s)" -ge "$cutoff" ]; then late="$late $tool"; else failed="$failed $tool"; fi
-              # Only tested packages are published.
-              find dist -name '*.apk' | sort | comm -13 before - | xargs -r rm --
-            fi
-          done 3< plan.tsv
-          [ -z "$failed" ] || echo "failed:$failed" >&2
-          [ -z "$late" ] || echo "out of time, run again for:$late" >&2
-          [ -z "$failed$late" ]
+        env:
+          APK_SIGNING_KEY: ${{ env.PUBLISH == 'true' && secrets.APK_SIGNING_KEY || '' }}
+        run: ./depbot alpine-bootstrap-build src --forgejo-url "$GITHUB_SERVER_URL" --require-key="$PUBLISH"
 
       - name: Publish the packages
         if: ${{ !cancelled() && env.SEEDED == 'false' && env.PUBLISH == 'true' }}
@@ -143,4 +62,4 @@ jobs:
 
       - name: Verify the registry
         if: ${{ env.SEEDED != 'true' && env.PUBLISH == 'true' }}
-        run: depbot alpine-bootstrap-check --forgejo-url "$GITHUB_SERVER_URL"
+        run: ./depbot alpine-bootstrap-check --forgejo-url "$GITHUB_SERVER_URL"

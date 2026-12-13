@@ -22,7 +22,7 @@ type Inputs struct {
 
 // Run executes go vet.
 func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error {
-	if err := gotool.RequiresGoMod(c, "go-vet checks"); err != nil {
+	if err := gotool.RequiresGoMod(c.Workspace, "go-vet checks"); err != nil {
 		return err
 	}
 

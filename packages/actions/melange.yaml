@@ -1,6 +1,6 @@
 package:
   name: actions
-  version: 0.1.5
+  version: 0.1.6
   epoch: 0
   description: Forgejo Actions toolkit binaries (one subpackage per action)
   target-architecture:

@@ -1,4 +1,4 @@
-// Package gobuild compiles the Go module checked out in the workspace
+// Package gobuild compiles a Go module checked out in the workspace
 // with the static-build flags shared by the other actions: netgo and
 // osusergo build tags, -a, -trimpath, CGO disabled by default and
 // ldflags that strip and statically link the result. It runs in a
@@ -25,11 +25,14 @@ type Inputs struct {
 	Ldflags  string
 	Packages string
 	Output   string
+	// Path is the module's directory, relative to the workspace.
+	Path string
 }
 
-// Run builds the workspace module and reports the binary path.
+// Run builds the module and reports the binary path.
 func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error {
-	if err := gotool.RequiresGoMod(c, "go-build compiles"); err != nil {
+	module := c.ResolvePath(gha.FirstNonEmpty(in.Path, "."))
+	if err := gotool.RequiresGoMod(module, "go-build compiles"); err != nil {
 		return err
 	}
 
@@ -42,11 +45,11 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	output := in.Output
 	if output == "" {
 		// default to the last path element of the module path in go.mod
-		module, err := gotool.ModuleName(filepath.Join(c.Workspace, "go.mod"))
+		name, err := gotool.ModuleName(filepath.Join(module, "go.mod"))
 		if err != nil {
 			return err
 		}
-		output = module[strings.LastIndexByte(module, '/')+1:]
+		output = name[strings.LastIndexByte(name, '/')+1:]
 		log.Info(fmt.Sprintf("no output given; deriving %q from go.mod", output))
 	}
 	if !filepath.IsAbs(output) {
@@ -70,7 +73,7 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	packages := strings.Fields(in.Packages)
 	if len(packages) == 0 {
 		packages = []string{"."}
-		log.Info("no packages given; building the workspace root package")
+		log.Info("no packages given; building the module root package")
 	}
 
 	env := gotool.WithoutEnvKey(gotool.CommandEnv(c), "CGO_ENABLED")
@@ -86,7 +89,7 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	log.Info(fmt.Sprintf("go build -tags netgo,osusergo -a -trimpath -ldflags=%s -o %s %s (CGO_ENABLED=%d)", ldflags, output, strings.Join(packages, " "), cgo))
 
 	cmd := exec.CommandContext(ctx, goBin, args...)
-	cmd.Dir = c.Workspace
+	cmd.Dir = module
 	cmd.Env = env
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
