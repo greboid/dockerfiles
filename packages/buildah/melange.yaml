@@ -26,11 +26,12 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
       - os-release=3.25.0-r0
-      - ca-certificates-bundle=20261020-r11
-      - go=1.27.5-r1
+      - ca-certificates-bundle=20261020-r11@packages
+      - go=1.27.5-r1@packages
       - bash=5.3.9-r2
       - binutils=2.45.1-r1
       - make=4.4.1-r4
@@ -64,10 +65,11 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+        - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
       packages:
         - busybox=1.38.0-r9
         - os-release=3.25.0-r0
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r11@packages
         - alpine-baselayout=3.8.0-r0
   pipeline:
     - name: Binary is installed

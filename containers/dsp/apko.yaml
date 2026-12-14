@@ -8,8 +8,9 @@ contents:
   repositories:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r11
+    - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
     - dsp=1.5.0-r9

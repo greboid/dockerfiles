@@ -9,13 +9,14 @@ contents:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r11
+    - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - forgejo-runner=13.3.0-r4
+    - forgejo-runner=13.3.0-r4@packages
     - secret-env=0.2.0-r9
-    - buildah=1.46.1-r10
+    - buildah=1.46.1-r10@packages
     - fuse-overlay-storage-conf=1.0.0-r5
     - git=2.56.1-r0
     - fuse-overlayfs=1.18-r0

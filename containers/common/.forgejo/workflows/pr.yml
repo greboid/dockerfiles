@@ -12,3 +12,18 @@ jobs:
 
       - name: Build
         run: apko-publish -build
+
+      - name: Test image
+        run: |
+          set -eu
+          if [ ! -f test.sh ]; then echo "no test.sh"; exit 0; fi
+          [ -f image.tar ] || apko-publish -build
+          work=$(mktemp -d)
+          mkdir "$work/image" "$work/rootfs"
+          tar -xf image.tar -C "$work/image"
+          layers=$(sed 's/.*"Layers":\[\([^]]*\)\].*/\1/' "$work/image/manifest.json" | tr -d '"' | tr ',' ' ')
+          for layer in $layers; do tar -xzf "$work/image/$layer" -C "$work/rootfs" --exclude 'dev/*'; done
+          bwrap --unshare-all --uid 0 --gid 0 --bind "$work/rootfs" / \
+            --proc /proc --dev /dev --tmpfs /tmp --tmpfs /run \
+            /bin/sh -s < test.sh
+          rm -rf "$work" image.tar

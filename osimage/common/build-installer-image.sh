@@ -16,7 +16,7 @@ SOURCE_DATE_EPOCH=0 apko build ${APKO_EXTRA_REPO_ARGS:-} ${APKO_CACHE_DIR:+--cac
   "localhost/$name:dev" "$out/$name.tar"
 
 echo '== extract installer tree'
-rootfs="$out/rootfs-installer"
+rootfs="$out/rootfs"
 rm -rf "$rootfs"
 mkdir -p "$rootfs"
 crane export - "$rootfs.tar" < "$out/$name.tar"

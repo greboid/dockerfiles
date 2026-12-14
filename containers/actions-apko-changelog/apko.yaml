@@ -8,6 +8,7 @@ contents:
   repositories:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - alpine-baselayout=3.8.0-r0
     - alpine-keys=2.6-r0
@@ -16,7 +17,7 @@ contents:
     - busybox-binsh=1.38.0-r9
     - musl=1.2.6-r7
     - musl-utils=1.2.6-r7
-    - ca-certificates-bundle=20261020-r11
+    - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
     - action-apko-changelog=0.1.6-r0

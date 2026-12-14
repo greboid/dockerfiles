@@ -1,7 +1,7 @@
 package:
   name: apko
   version: 1.5.14
-  epoch: 0
+  epoch: 1
   description: Builds OCI images from apk packages (source-built, org patch set)
   target-architecture:
     - x86_64
@@ -23,11 +23,12 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
       - os-release=3.25.0-r0
-      - ca-certificates-bundle=20261020-r11
-      - go=1.27.5-r1
+      - ca-certificates-bundle=20261020-r11@packages
+      - go=1.27.5-r1@packages
       - git=2.56.1-r0
   environment:
     CGO_ENABLED: "0"
@@ -49,6 +50,7 @@ pipeline:
         patches/005-sbom-g5d-identity.patch
         patches/006-cli-test-policy-and-goldens.patch
         patches/007-index-head-405-fallback.patch
+        patches/008-world-tag-order.patch
   - uses: go/build
     with:
       packages: .

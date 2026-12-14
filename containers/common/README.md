@@ -15,4 +15,7 @@ jobs:
     secrets: inherit
 ```
 
+If the repo has a `test.sh`, both run it with `/bin/sh` in an unpacked copy of
+the built image (no network) and fail before anything is published.
+
 Also holds the template `.depbot.yaml` for the image repositories.

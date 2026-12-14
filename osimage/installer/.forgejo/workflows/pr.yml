@@ -10,4 +10,5 @@ jobs:
       image-def: apko.yaml
       name: installer
       seal-uki: false
+      iso: true
     secrets: inherit

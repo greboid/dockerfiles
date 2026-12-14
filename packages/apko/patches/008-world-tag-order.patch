@@ -1,0 +1,115 @@
+diff --git a/pkg/apk/apk/world.go b/pkg/apk/apk/world.go
+index 38ef219..3c1e6ad 100644
+--- a/pkg/apk/apk/world.go
++++ b/pkg/apk/apk/world.go
+@@ -36,7 +36,11 @@ func (a *APK) GetWorld() ([]string, error) {
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to read world file: %w", err)
+ 	}
+-	return strings.Fields(string(worldData)), nil
++	packages := strings.Fields(string(worldData))
++	for i, pkg := range packages {
++		packages[i] = fromWorldEntry(pkg)
++	}
++	return packages, nil
+ }
+ 
+ // SetWorld sets the list of world packages intended to be installed.
+@@ -47,7 +51,9 @@ func (a *APK) SetWorld(ctx context.Context, packages []string) error {
+ 
+ 	// sort them before writing
+ 	copied := make([]string, len(packages))
+-	copy(copied, packages)
++	for i, pkg := range packages {
++		copied[i] = toWorldEntry(pkg)
++	}
+ 	sort.Strings(copied)
+ 
+ 	data := strings.Join(copied, "\n") + "\n"
+@@ -60,3 +66,25 @@ func (a *APK) SetWorld(ctx context.Context, packages []string) error {
+ 
+ 	return nil
+ }
++
++// toWorldEntry converts apko's "name=version@tag" to the "name@tag=version"
++// that apk requires in the world file. apk refuses to open a database whose
++// world has the tag after the version.
++func toWorldEntry(pkg string) string {
++	op := strings.IndexAny(pkg, "=<>~")
++	tag := strings.LastIndexByte(pkg, '@')
++	if op < 0 || tag < op {
++		return pkg
++	}
++	return pkg[:op] + pkg[tag:] + pkg[op:tag]
++}
++
++// fromWorldEntry is the inverse of toWorldEntry.
++func fromWorldEntry(pkg string) string {
++	op := strings.IndexAny(pkg, "=<>~")
++	tag := strings.IndexByte(pkg, '@')
++	if op < 0 || tag < 0 || tag > op {
++		return pkg
++	}
++	return pkg[:tag] + pkg[op:] + pkg[tag:op]
++}
+diff --git a/pkg/apk/apk/world_tag_test.go b/pkg/apk/apk/world_tag_test.go
+new file mode 100644
+index 0000000..db27936
+--- /dev/null
++++ b/pkg/apk/apk/world_tag_test.go
+@@ -0,0 +1,55 @@
++package apk
++
++import (
++	"testing"
++
++	apkfs "chainguard.dev/apko/pkg/apk/fs"
++)
++
++func TestWorldEntryTags(t *testing.T) {
++	for _, tc := range []struct{ apko, world string }{
++		{"foo", "foo"},
++		{"foo=1.2.3-r0", "foo=1.2.3-r0"},
++		{"foo@org", "foo@org"},
++		{"foo=1.2.3-r0@org", "foo@org=1.2.3-r0"},
++		{"foo>=1.2@org", "foo@org>=1.2"},
++		{"foo~1.2@org", "foo@org~1.2"},
++		{"!foo", "!foo"},
++		{"so:libfoo.so.1=1.2@org", "so:libfoo.so.1@org=1.2"},
++	} {
++		if got := toWorldEntry(tc.apko); got != tc.world {
++			t.Errorf("toWorldEntry(%q) = %q, want %q", tc.apko, got, tc.world)
++		}
++		if got := fromWorldEntry(tc.world); got != tc.apko {
++			t.Errorf("fromWorldEntry(%q) = %q, want %q", tc.world, got, tc.apko)
++		}
++	}
++}
++
++func TestSetWorldWritesApkTagSyntax(t *testing.T) {
++	src := apkfs.NewMemFS()
++	if err := src.MkdirAll("etc/apk", 0o755); err != nil {
++		t.Fatal(err)
++	}
++	a, err := New(t.Context(), WithFS(src), WithIgnoreMknodErrors(ignoreMknodErrors))
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err := a.SetWorld(t.Context(), []string{"foo=1-r0@org", "bar=2-r0"}); err != nil {
++		t.Fatal(err)
++	}
++	data, err := src.ReadFile("etc/apk/world")
++	if err != nil {
++		t.Fatal(err)
++	}
++	if got, want := string(data), "bar=2-r0\nfoo@org=1-r0\n"; got != want {
++		t.Errorf("world = %q, want %q", got, want)
++	}
++	world, err := a.GetWorld()
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(world) != 2 || world[0] != "bar=2-r0" || world[1] != "foo=1-r0@org" {
++		t.Errorf("GetWorld = %q", world)
++	}
++}

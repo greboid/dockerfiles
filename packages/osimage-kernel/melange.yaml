@@ -24,12 +24,13 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - os-release=3.25.0-r0
       - busybox=1.38.0-r9
       - bash=5.3.9-r2
       - kmod=34.4-r0
-      - dracut=113-r9
+      - dracut=113-r9@packages
       - bootc=1.17.6-r1
       - systemd=262.2-r7
       - lsblk=2.42.4-r3
@@ -144,11 +145,12 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+        - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
       packages:
         - os-release=3.25.0-r0
         - busybox=1.38.0-r9
         - kmod=34.4-r0
-        - dracut=113-r9
+        - dracut=113-r9@packages
         - linux-firmware-none=20261124-r0
         - osimage-kernel-initramfs-live
   pipeline:

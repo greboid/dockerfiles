@@ -7,8 +7,8 @@ export SOURCE_DATE_EPOCH=0
 
 dist="${1:-dist}"
 common_dir="$(cd "$(dirname "$0")" && pwd)"
-rootfs="$dist/rootfs-installer"
-test -d "$rootfs/usr/lib/modules" || { echo "missing $rootfs (run common/fetch-installer-rootfs.sh $dist, or build-installer-image.sh for a local build)" >&2; exit 1; }
+rootfs="$dist/rootfs"
+test -d "$rootfs/usr/lib/modules" || { echo "missing $rootfs (run build-installer-image.sh first)" >&2; exit 1; }
 test -s "$rootfs/usr/lib/systemd/boot/efi/linuxx64.efi.stub" || {
     echo "missing systemd-efistub in $rootfs" >&2; exit 1; }
 test -s "$common_dir/keys/packages.rsa.pub" || {

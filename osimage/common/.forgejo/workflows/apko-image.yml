@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: ''
+      iso:
+        description: 'Also build the installer ISO from the image, and publish it when publish-ref is set'
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: apko-image-${{ github.repository }}-${{ inputs.name }}
@@ -35,6 +40,7 @@ jobs:
       IMAGE_DEF: ${{ inputs.image-def }}
       IMAGE_NAME: ${{ inputs.name }}
       SEAL_UKI: ${{ inputs.seal-uki }}
+      BUILD_ISO: ${{ inputs.iso }}
       # PRs gate merges with the full archive round-trip check; pushes rebuild the same reproducible image.
       SEAL_VERIFY: ${{ github.event_name == 'pull_request' && 'archive' || 'tree' }}
     steps:
@@ -58,6 +64,9 @@ jobs:
           if [ "$SEAL_UKI" = "true" ]; then
             pkgs="$pkgs ukify binutils bootc umoci jq"
           fi
+          if [ "$BUILD_ISO" = "true" ]; then
+            pkgs="$pkgs ukify systemd-repart dosfstools mtools squashfs-tools curl"
+          fi
           # /caches/apk is a persistent runner volume; build uncached when it is absent.
           if [ -d /caches/apk ]; then
             mkdir -p /caches/apk/apk /caches/apk/apko
@@ -77,6 +86,22 @@ jobs:
           else
             common/build-installer-image.sh "$IMAGE_DEF" "$IMAGE_NAME"
           fi
+
+      - name: Test image
+        run: |
+          set -eu
+          if [ ! -f test.sh ]; then echo "no test.sh"; exit 0; fi
+          bwrap --unshare-all --uid 0 --gid 0 --ro-bind dist/rootfs / \
+            --proc /proc --dev /dev --tmpfs /tmp --tmpfs /run \
+            /bin/sh -s < test.sh
+
+      - name: Build the installer ISO
+        if: inputs.iso
+        run: |
+          set -eu
+          common/build-installer-iso.sh dist
+          cd dist
+          sha256sum installer.iso > installer.iso.sha256
 
       - name: Login to the Forgejo container registry
         if: inputs.publish-ref != ''
@@ -102,3 +127,31 @@ jobs:
           skopeo copy --all --format oci \
             "$src" "docker://${PUBLISH_REF}:latest"
           echo "published ${PUBLISH_REF}:${version_tag} (+ latest)"
+
+      - name: Set ISO version
+        id: iso
+        if: inputs.iso && inputs.publish-ref != ''
+        run: echo "version=$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
+
+      # One dated ISO per day, like the image's date tag.
+      - name: Publish the ISO as a generic package
+        if: inputs.iso && inputs.publish-ref != ''
+        uses: actions/toolkit/generic-publish@master
+        with:
+          package: installer-iso
+          version: ${{ steps.iso.outputs.version }}
+          files: |
+            installer-{version}.iso=dist/installer.iso
+            installer-{version}.iso.sha256=dist/installer.iso.sha256
+          on-conflict: replace
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
+      - name: Update the latest ISO alias
+        if: inputs.iso && inputs.publish-ref != ''
+        uses: actions/toolkit/generic-publish@master
+        with:
+          package: installer-iso
+          version: latest
+          files: dist/installer.iso
+          on-conflict: replace
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5

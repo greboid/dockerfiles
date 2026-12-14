@@ -8,6 +8,7 @@ contents:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - os-release=3.25.0-r0
     - rust-toolchain=1.98.1-r12
@@ -19,7 +20,7 @@ contents:
     - busybox=1.38.0-r9
     - busybox-binsh=1.38.0-r9
     - c-ares=1.34.9-r0
-    - ca-certificates-bundle=20261020-r11
+    - ca-certificates-bundle=20261020-r11@packages
     - curl=8.23.0-r0
     - gcc=15.2.0-r9
     - gdbm=1.26-r0

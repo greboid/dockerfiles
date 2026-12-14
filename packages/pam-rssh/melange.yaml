@@ -22,11 +22,12 @@ environment:
     repositories:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
       - os-release=3.25.0-r0
       - build-base=0.5-r4
-      - ca-certificates-bundle=20261020-r11
+      - ca-certificates-bundle=20261020-r11@packages
       - git=2.56.1-r0
       - rust=1.100.1-r0
       - cargo=1.100.1-r0

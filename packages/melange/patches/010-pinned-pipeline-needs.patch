@@ -1,0 +1,103 @@
+diff --git a/pkg/build/compile.go b/pkg/build/compile.go
+index 6168460..22df81e 100644
+--- a/pkg/build/compile.go
++++ b/pkg/build/compile.go
+@@ -109,7 +109,7 @@ func (t *Test) Compile(ctx context.Context) error {
+ 		// Append anything this subpackage test needs. Packages and capabilities
+ 		// are scoped to this subpackage's test container, not shared across
+ 		// every test in the configuration.
+-		te.Packages = append(te.Packages, test.Needs...)
++		te.Packages = appendNeeds(te.Packages, test.Needs)
+ 
+ 		// Sort and remove duplicates.
+ 		te.Packages = slices.Compact(slices.Sorted(slices.Values(te.Packages)))
+@@ -136,7 +136,7 @@ func (t *Test) Compile(ctx context.Context) error {
+ 		}
+ 
+ 		// Append anything the main package test needs.
+-		te.Packages = append(te.Packages, test.Needs...)
++		te.Packages = appendNeeds(te.Packages, test.Needs)
+ 
+ 		// Sort and remove duplicates.
+ 		te.Packages = slices.Compact(slices.Sorted(slices.Values(te.Packages)))
+@@ -190,7 +190,7 @@ func (b *Build) Compile(ctx context.Context, opts ...CompileOption) error {
+ 		te.Packages = append(te.Packages, sp.Name)
+ 
+ 		// Append anything this subpackage test needs.
+-		te.Packages = append(te.Packages, tc.Needs...)
++		te.Packages = appendNeeds(te.Packages, tc.Needs)
+ 
+ 		// Sort and remove duplicates.
+ 		te.Packages = slices.Compact(slices.Sorted(slices.Values(te.Packages)))
+@@ -206,7 +206,7 @@ func (b *Build) Compile(ctx context.Context, opts ...CompileOption) error {
+ 	}
+ 
+ 	ic := &b.Configuration.Environment.Contents
+-	ic.Packages = append(ic.Packages, c.Needs...)
++	ic.Packages = appendNeeds(ic.Packages, c.Needs)
+ 
+ 	// Capabilities needed by the build pipelines apply to the build runner.
+ 	addCapabilities(&b.Configuration.Capabilities, c.Capabilities)
+@@ -220,7 +220,7 @@ func (b *Build) Compile(ctx context.Context, opts ...CompileOption) error {
+ 		}
+ 
+ 		te := &b.Configuration.Test.Environment.Contents
+-		te.Packages = append(te.Packages, tc.Needs...)
++		te.Packages = appendNeeds(te.Packages, tc.Needs)
+ 
+ 		// This can be overridden by the command line but in the context of a build, just use the main package.
+ 		te.Packages = append(te.Packages, b.Configuration.Package.Name)
+@@ -560,3 +560,21 @@ func stripComments(runs string) (string, error) {
+ 
+ 	return builder.String(), nil
+ }
++
++// appendNeeds adds pipeline needs to an environment's packages, skipping bare
++// names the environment already constrains. A bare "go" next to
++// "go=1.2.3-r0@tag" selects the untagged build, which conflicts with the pin.
++func appendNeeds(packages, needs []string) []string {
++	constrained := make(map[string]bool, len(packages))
++	for _, pkg := range packages {
++		if i := strings.IndexAny(pkg, "=<>~@"); i > 0 {
++			constrained[pkg[:i]] = true
++		}
++	}
++	for _, need := range needs {
++		if !constrained[need] {
++			packages = append(packages, need)
++		}
++	}
++	return packages
++}
+diff --git a/pkg/build/compile_needs_test.go b/pkg/build/compile_needs_test.go
+new file mode 100644
+index 0000000..1c18b58
+--- /dev/null
++++ b/pkg/build/compile_needs_test.go
+@@ -0,0 +1,26 @@
++package build
++
++import (
++	"slices"
++	"testing"
++)
++
++func TestAppendNeeds(t *testing.T) {
++	for _, tc := range []struct {
++		name                  string
++		packages, needs, want []string
++	}{
++		{"unpinned need is added", []string{"busybox=1-r0"}, []string{"go"}, []string{"busybox=1-r0", "go"}},
++		{"tagged pin satisfies need", []string{"go=1.2-r0@org"}, []string{"busybox", "go"}, []string{"go=1.2-r0@org", "busybox"}},
++		{"plain pin satisfies need", []string{"go=1.2-r0"}, []string{"go"}, []string{"go=1.2-r0"}},
++		{"tag alone satisfies need", []string{"go@org"}, []string{"go"}, []string{"go@org"}},
++		{"versioned need is kept", []string{"go=1.2-r0@org"}, []string{"go>1"}, []string{"go=1.2-r0@org", "go>1"}},
++		{"similar names do not match", []string{"go-doc=1.2-r0", "!go"}, []string{"go"}, []string{"go-doc=1.2-r0", "!go", "go"}},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			if got := appendNeeds(slices.Clone(tc.packages), tc.needs); !slices.Equal(got, tc.want) {
++				t.Errorf("got %v, want %v", got, tc.want)
++			}
++		})
++	}
++}

@@ -9,6 +9,7 @@ contents:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - osimage-baselayout=1.0.0-r6
     - busybox-binsh=1.38.0-r9
@@ -16,12 +17,12 @@ contents:
     - musl=1.2.6-r7
     - libgcc=15.2.0-r9
     - musl-utils=1.2.6-r7
-    - ca-certificates-bundle=20261020-r11
+    - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
     - systemd=262.2-r7
-    - systemd-boot=262.2-r7
-    - systemd-efistub=262.2-r7
+    - systemd-boot=262.2-r7@packages
+    - systemd-efistub=262.2-r7@packages
     - bootc=1.17.6-r1
     - podman=6.2.1-r0
     - osimage-upgrade=1.0.0-r40
@@ -45,11 +46,12 @@ contents:
     - qemu-guest-agent-systemd=1.0.0-r4
     - osimage-dbus=1.16.4-r2
     - erofs-utils=1.9.4-r1
-    - tailscale=1.106.4-r7
-    - docker=29.10.2-r0
-    - docker-cli=29.10.2-r0
+    - tailscale=1.106.4-r7@packages
+    - docker=29.10.2-r0@packages
+    - docker-engine=29.10.2-r0@packages
+    - docker-cli=29.10.2-r0@packages
     - containerd-systemd=2.4.3-r0
-    - docker-cli-compose=5.8.1-r9
+    - docker-cli-compose=5.8.1-r9@packages
     - doas-pam=6.8.2-r9
     - pam-rssh=1.2.1-r10
     - doas-sudo-shim=0.2.0-r0
@@ -61,7 +63,7 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.56-r1
+    - drover=0.0.56-r1@packages
     - runcage=0.4.1-r5
     - vector=0.62.0-r1
     - vector-config-journald=1.0.0-r15

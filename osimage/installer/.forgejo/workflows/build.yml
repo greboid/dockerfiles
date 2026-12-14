@@ -16,5 +16,6 @@ jobs:
       image-def: apko.yaml
       name: installer
       seal-uki: false
+      iso: true
       publish-ref: git.mouse-lake.ts.net/osimage/installer
     secrets: inherit
