@@ -14,13 +14,12 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - forgejo-runner=13.3.0-r4@packages
+    - forgejo-runner=13.3.0-r5@packages
     - secret-env=0.2.0-r9
-    - buildah=1.46.1-r10@packages
+    - buildah=1.46.1-r12@packages
     - fuse-overlay-storage-conf=1.0.0-r5
     - git=2.56.1-r0
-    - fuse-overlayfs=1.18-r0
-    - gnupg=2.5.22-r0
+    - osimage-fuse-overlayfs=1.18-r0
 
 accounts:
   run-as: 65532:65532

@@ -19,24 +19,21 @@ contents:
     - busybox-binsh=1.38.0-r9
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
-    - buildah=1.46.1-r10@packages
+    - buildah=1.46.1-r12@packages
     - container-libs=0.70.0-r0
-    - fuse-overlayfs=1.18-r0
+    - osimage-fuse-overlayfs=1.18-r0
     - fuse3=3.18.3-r0
     - fuse-overlay-storage-conf=1.0.0-r5
     - netavark=2.1.0-r1
-    - gpgme=2.3.1-r0
     - git=2.56.1-r0
     - curl=8.23.0-r0
     - wget=1.25.0-r3
-    - openssl=3.5.10-r0
-    - gnupg=2.5.22-r0
     - time=1.10-r0
     - bubblewrap=0.13.1-r1
-    - apko=1.5.14-r1@packages
-    - melange=0.61.1-r32
-    - apko-publish=0.1.0-r6
-    - melange-build=0.2.0-r0
+    - apko=1.5.14-r2@packages
+    - melange=0.61.1-r33
+    - apko-publish=0.1.0-r7
+    - melange-build=0.2.0-r1
 
 accounts:
   run-as: 0

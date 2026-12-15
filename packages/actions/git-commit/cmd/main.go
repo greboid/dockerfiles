@@ -8,6 +8,7 @@ import (
 
 	"git.mouse-lake.ts.net/packages/actions/git-commit"
 	"git.mouse-lake.ts.net/packages/actions/internal/gha"
+	"git.mouse-lake.ts.net/packages/actions/internal/gitcmd"
 )
 
 var (
@@ -23,6 +24,10 @@ var (
 )
 
 func main() {
+	if gitcmd.Askpass() {
+		return
+	}
+
 	flag.Parse()
 
 	c := gha.ContextFromEnv()

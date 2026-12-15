@@ -14,7 +14,7 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - forgejo=17.0.3-r2@packages
+    - forgejo=17.0.3-r3@packages
     - secret-env=0.2.0-r9
     - git=2.56.1-r0
     - bash=5.3.9-r2

@@ -13,8 +13,8 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - tailscale=1.106.4-r7
-    - containerboot=1.106.4-r5
+    - tailscale=1.106.4-r8
+    - containerboot=1.106.4-r6
     - secret-env=0.2.0-r9
 
 accounts:

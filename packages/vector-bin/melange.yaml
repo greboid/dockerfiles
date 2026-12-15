@@ -1,0 +1,56 @@
+package:
+  name: vector-bin
+  version: 0.62.0
+  epoch: 0
+  description: Alpine's build of Vector without the install script that needs a shell
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: MPL-2.0
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - busybox=1.38.0-r9
+      - os-release=3.25.0-r0
+      - vector=0.62.0-r1
+
+pipeline:
+  - name: Copy the binary from the Alpine package
+    runs: install -Dm755 /usr/bin/vector "${{targets.destdir}}/usr/bin/vector"
+  - uses: license/install
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/vector
+        files: /usr/share/licenses/vector-bin/LICENSE
+    - name: Runs and reports the packaged version
+      runs: |
+        out=$(vector --version)
+        echo "$out" | grep -qF "vector ${{package.version}} "
+
+update:
+  enabled: false
+  exclude-reason: package.version follows the Alpine vector pin
+  version-from-apk: vector

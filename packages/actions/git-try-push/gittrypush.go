@@ -89,7 +89,6 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	if err != nil {
 		return err
 	}
-	defer auth.Cleanup()
 	identity, err := gitcmd.DefaultIdentity(c, "")
 	if err != nil {
 		return err

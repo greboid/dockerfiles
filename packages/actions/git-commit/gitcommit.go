@@ -43,9 +43,6 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 		return fmt.Errorf("the message input is required")
 	}
 
-	var auth *gitcmd.Auth
-	defer func() { auth.Cleanup() }()
-
 	// Stage. The runner delivers the pathspecs verbatim, so git's own
 	// globbing applies.
 	files := strings.Fields(in.Files)
@@ -125,7 +122,7 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	if branch == "" {
 		return fmt.Errorf("cannot push: HEAD is detached and no branch input was given")
 	}
-	auth, err = gitcmd.Setup(ctx, c, log, in.Token, in.Audience, in.Username)
+	auth, err := gitcmd.Setup(ctx, c, log, in.Token, in.Audience, in.Username)
 	if err != nil {
 		return err
 	}

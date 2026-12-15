@@ -1,7 +1,7 @@
 package:
   name: postgres-18
   version: 18.6
-  epoch: 20
+  epoch: 21
   description: PostgreSQL 18 database server
   target-architecture:
     - x86_64
@@ -24,7 +24,6 @@ package:
       - ncurses-libs=6.6_p20261114-r0
       - libuuid=2.42.4-r3
       - musl-locales=0.1.0-r1
-      - secret-env=0.2.0-r9
 
 environment:
   contents:
@@ -81,15 +80,9 @@ pipeline:
     with:
       dirs: ${{vars.world-writable-dirs}}
       mode: "1777"
-  - name: Install the entrypoint
-    runs: install -Dm 0755 entry.sh "${{targets.destdir}}/usr/bin/entry.sh"
   - uses: license/install
     with:
       license: COPYRIGHT
-  - uses: secret-env/wrap
-    with:
-      name: entry.sh
-      config: secret-env/entry.sh.conf
 test:
   environment:
     contents:
@@ -111,14 +104,9 @@ test:
   pipeline:
     - uses: test/paths
       with:
-        executables: /usr/bin/postgres /usr/bin/psql /usr/bin/entry.sh
+        executables: /usr/bin/postgres /usr/bin/psql
         files: /usr/share/licenses/postgres-18/COPYRIGHT
         dirs: ${{vars.runtime-dirs}} ${{vars.world-writable-dirs}}
-    - name: Runs through secret-env
-      runs: |
-        test "$(readlink /usr/bin/entry.sh)" = /usr/bin/secret-env
-        test -x /usr/libexec/secret-env/entry.sh
-        grep -qx 'path = /usr/libexec/secret-env/entry.sh' /etc/secret-env/entry.sh.conf
 update:
   enabled: true
   release-monitor:

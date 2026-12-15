@@ -13,7 +13,7 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - miniflux=2.3.6-r8
+    - miniflux=2.3.6-r9
     - secret-env=0.2.0-r9
 
 accounts:

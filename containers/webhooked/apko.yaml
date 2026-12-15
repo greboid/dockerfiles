@@ -13,7 +13,7 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - webhooked=1.1.0-r32
+    - webhooked=1.1.0-r33
     - secret-env=0.2.0-r9
 
 accounts:

@@ -14,9 +14,9 @@ contents:
     - ca-certificates-bundle=20261020-r11@packages
     - tzdata=2026f-r0
     - os-release=3.25.0-r0
-    - vector=0.62.0-r1
-    - vector-config=1.0.0-r15
-    - vector-config-common=1.0.0-r15
+    - vector-bin=0.62.0-r0
+    - vector-config=1.0.0-r16
+    - vector-config-common=1.0.0-r16
 
 accounts:
   run-as: 65532:65532

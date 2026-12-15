@@ -2,6 +2,9 @@
 
 SQLite command line client (https://www.sqlite.org).
 
+It also contains `sqlite-backup`, which copies every database matching a
+pattern, for use as a bailer pre-backup helper. There is no shell.
+
 Built with apko from the `packages` Alpine repository and published to
 `git.mouse-lake.ts.net/containers/sqlite`.
 

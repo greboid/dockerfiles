@@ -1,0 +1,80 @@
+package:
+  name: sqlite-backup
+  version: 0.1.0
+  epoch: 0
+  description: Writes consistent copies of live SQLite databases for file based backups
+  target-architecture:
+    - x86_64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: MIT
+  dependencies:
+    runtime:
+      # Unpinned, as the sqlite image pins the version itself.
+      - sqlite
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
+    packages:
+      - busybox=1.38.0-r9
+      - ca-certificates=20261020-r11@packages
+      - git=2.56.1-r0
+      - go=1.27.5-r2@packages
+      - os-release=3.25.0-r0
+      - sqlite=3.54.1-r0
+
+pipeline:
+  - name: Run tests
+    runs: |
+      go vet ./...
+      go test ./...
+  - uses: go/build
+    with:
+      packages: ./
+      output: sqlite-backup
+      static: "true"
+      ldflags: -s -w
+  - uses: license/install
+    with:
+      license: LICENSE
+  - uses: go/credits
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release=3.25.0-r0
+        - busybox=1.38.0-r9
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/sqlite-backup
+        files: /usr/share/licenses/sqlite-backup/LICENSE /usr/share/licenses/sqlite-backup/CREDITS
+    - name: Backs up every matching database
+      runs: |
+        dir=$(mktemp -d)
+        sqlite3 "$dir/a.db" "CREATE TABLE t(i); INSERT INTO t VALUES (1);"
+        sqlite3 "$dir/b.db" "CREATE TABLE t(i); INSERT INTO t VALUES (2);"
+        sqlite-backup "$dir/*.db"
+        test "$(sqlite3 "$dir/a.db.bak" "SELECT i FROM t")" = 1
+        test "$(sqlite3 "$dir/b.db.bak" "SELECT i FROM t")" = 2
+    - name: Fails for a missing database
+      runs: |
+        if sqlite-backup /missing.db; then exit 1; fi
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

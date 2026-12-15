@@ -32,7 +32,7 @@ contents:
     - linux-firmware-none=20261124-r0
     - osimage-config=2.0.0-r4
     - osimage-installer=1.0.0-r17
-    - osimage-install=0.3.3-r8
+    - osimage-install=0.3.3-r9
     - systemd-repart=262.2-r7
     - dosfstools=4.2-r2
     - e2fsprogs=1.47.4-r0
@@ -45,7 +45,7 @@ contents:
     - wipefs=2.42.4-r3
     - setpriv=2.42.4-r3
     - osimage-dbus=1.16.4-r2
-    - tailscale=1.106.4-r7@packages
+    - tailscale=1.106.4-r8@packages
 
 paths:
   - path: /boot

@@ -1,7 +1,7 @@
 package:
   name: fotomi
   version: 0.0.5
-  epoch: 1
+  epoch: 2
   description: Self-hosted photo and video library implementing a subset of the Immich API
   options:
     # purego emits glibc DT_NEEDED entries that musl's loader resolves to itself
@@ -39,7 +39,7 @@ environment:
       - busybox=1.38.0-r9
       - ca-certificates=20261020-r11@packages
       - git=2.56.1-r0
-      - go=1.27.5-r1@packages
+      - go=1.27.5-r2@packages
       - os-release=3.25.0-r0
 
 vars:

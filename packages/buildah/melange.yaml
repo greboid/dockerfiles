@@ -1,7 +1,7 @@
 package:
   name: buildah
   version: 1.46.1
-  epoch: 10
+  epoch: 12
   description: Tool for building OCI container images (source-built v1.45.1)
   target-architecture:
     - x86_64
@@ -13,9 +13,8 @@ package:
   dependencies:
     runtime:
       - container-libs=0.70.0-r0
-      - fuse-overlayfs=1.18-r0
-      - fuse3=3.18.3-r0
       - netavark=2.1.0-r1
+      - osimage-fuse-overlayfs=1.18-r0
 
 environment:
   contents:
@@ -31,7 +30,7 @@ environment:
       - busybox=1.38.0-r9
       - os-release=3.25.0-r0
       - ca-certificates-bundle=20261020-r11@packages
-      - go=1.27.5-r1@packages
+      - go=1.27.5-r2@packages
       - bash=5.3.9-r2
       - binutils=2.45.1-r1
       - make=4.4.1-r4
@@ -39,7 +38,6 @@ environment:
       - btrfs-progs-dev=7.3-r0
       - device-mapper-dev=2.03.44-r1
       - libseccomp-dev=2.6.2-r0
-      - gpgme-dev=2.3.1-r0
   environment:
     CGO_ENABLED: "1"
     GOTELEMETRY: "off"
@@ -52,7 +50,8 @@ pipeline:
       tag: v${{package.version}}
   - name: Build bin/buildah with the pinned Go toolchain
     runs: |
-      make bin/buildah
+      # Pure Go OpenPGP instead of gpgme, which pulls in GnuPG and a shell.
+      make bin/buildah EXTRA_BUILD_TAGS=containers_image_openpgp
       install -Dm755 bin/buildah "${{targets.destdir}}/usr/bin/buildah"
   - uses: license/install
 test:

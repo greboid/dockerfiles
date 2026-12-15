@@ -24,7 +24,7 @@ contents:
     - systemd-efistub=262.2-r7@packages
     - bootc=1.17.6-r1@packages
     - podman=6.2.1-r0
-    - osimage-upgrade=1.0.0-r40@packages
+    - osimage-upgrade=1.0.0-r41@packages
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
     - osimage-kernel=7.3.8-r4@packages
@@ -45,12 +45,12 @@ contents:
     - osimage-dbus=1.16.4-r2@packages
     - osimage-dbus-libs=1.16.4-r2@packages
     - erofs-utils=1.9.4-r1
-    - tailscale=1.106.4-r7@packages
-    - docker=29.10.2-r0@packages
-    - docker-engine=29.10.2-r0@packages
-    - docker-cli=29.10.2-r0@packages
+    - tailscale=1.106.4-r8@packages
+    - docker=29.10.2-r1@packages
+    - docker-engine=29.10.2-r1@packages
+    - docker-cli=29.10.2-r1@packages
     - containerd-systemd=2.4.3-r0
-    - docker-cli-compose=5.8.1-r9@packages
+    - docker-cli-compose=5.8.1-r10@packages
     - doas-pam=6.8.2-r9@packages
     - pam-rssh=1.2.1-r10@packages
     - doas-sudo-shim=0.2.0-r0
@@ -62,10 +62,10 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.56-r1@packages
-    - runcage=0.4.1-r5@packages
+    - drover=0.0.56-r2@packages
+    - runcage=0.4.1-r6@packages
     - vector=0.62.0-r1
-    - vector-config-journald=1.0.0-r15@packages
+    - vector-config-journald=1.0.0-r16@packages
     - librdkafka=2.16.0-r0
     - zlib-ng=2.3.3-r0
 

@@ -4,38 +4,46 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
 	"git.mouse-lake.ts.net/packages/actions/internal/gha"
 )
 
-func TestSetupStaticToken(t *testing.T) {
-	c := &gha.Context{Token: "job-token", Actor: "someone"}
+// TestMain lets git run the test binary as its askpass helper.
+func TestMain(m *testing.M) {
+	if Askpass() {
+		return
+	}
+	os.Exit(m.Run())
+}
 
-	a, err := Setup(t.Context(), c, nil, "static-token", "", "")
+func TestSetupStaticToken(t *testing.T) {
+	t.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+	t.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+
+	c := &gha.Context{Token: "job-token", Actor: "someone"}
+	a, err := Setup(t.Context(), c, nil, "to'ken $x", "", "user'name")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer a.Cleanup()
-
-	if a.askpass == "" {
-		t.Fatal("static token should use an askpass helper")
-	}
-	if _, err := os.Stat(a.askpass); err != nil {
-		t.Fatalf("askpass helper missing: %v", err)
-	}
-	if info, err := os.Stat(a.askpass); err == nil && info.Mode().Perm() != 0o700 {
-		t.Errorf("askpass helper should be 0700, got %v", info.Mode().Perm())
-	}
-	env := a.Environ()
-	if !containsPrefix(env, "GIT_ASKPASS=") || !containsPrefix(env, "GIT_TERMINAL_PROMPT=0") {
-		t.Errorf("environment wrong: %v", env)
+	if !containsPrefix(a.Environ(), "GIT_TERMINAL_PROMPT=0") {
+		t.Errorf("environment wrong: %v", a.Environ())
 	}
 
-	a.Cleanup()
-	if _, err := os.Stat(a.askpass); !os.IsNotExist(err) {
-		t.Errorf("askpass helper should be removed, got %v", err)
+	cmd := exec.Command("git", "credential", "fill")
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(os.Environ(), a.Environ()...)
+	cmd.Stdin = strings.NewReader("protocol=https\nhost=git.example.com\n\n")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git credential fill: %v\n%s", err, out)
+	}
+	for _, want := range []string{"username=user'name\n", "password=to'ken $x\n"} {
+		if !strings.Contains(string(out), want) {
+			t.Errorf("missing %q in:\n%s", want, out)
+		}
 	}
 }
 
@@ -52,12 +60,11 @@ func TestSetupBearerToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer a.Cleanup()
 
-	if a.askpass != "" {
+	env := a.Environ()
+	if containsPrefix(env, "GIT_ASKPASS=") {
 		t.Error("bearer tokens should not use an askpass helper")
 	}
-	env := a.Environ()
 	if !containsPrefix(env, "GIT_CONFIG_COUNT=1") ||
 		!containsPrefix(env, "GIT_CONFIG_KEY_0=http.extraheader") ||
 		!containsPrefix(env, "GIT_CONFIG_VALUE_0=Authorization: Bearer jwt-value") {
@@ -75,7 +82,6 @@ func TestSetupHonorsExistingConfigCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer a.Cleanup()
 
 	if !containsPrefix(a.Environ(), "GIT_CONFIG_COUNT=3") ||
 		!containsPrefix(a.Environ(), "GIT_CONFIG_KEY_2=http.extraheader") {
@@ -91,17 +97,15 @@ func TestSetupNoToken(t *testing.T) {
 	}
 }
 
-func TestAskpassScript(t *testing.T) {
-	script := askpassScript("user'name", "to'ken")
-	want := `#!/bin/sh
-case "$1" in
-	*Username*) printf %s 'user'\''name' ;;
-	*Password*) printf %s 'to'\''ken' ;;
-	*) printf "\n" ;;
-esac
-`
-	if script != want {
-		t.Errorf("script wrong:\n%s", script)
+func TestAskpassAnswer(t *testing.T) {
+	for prompt, want := range map[string]string{
+		"Username for 'https://git.example.com': ":                "user",
+		"Password for 'https://Username@git.example.com': ":       "token",
+		"Are you sure you want to continue connecting (yes/no)? ": "",
+	} {
+		if got := askpassAnswer(prompt, "user", "token"); got != want {
+			t.Errorf("%q answered %q, want %q", prompt, got, want)
+		}
 	}
 }
 
