@@ -17,6 +17,7 @@ var (
 	publish    = flag.String("publish", "true", "Publish the files; false only resolves the registry URL")
 	link       = flag.String("link", "true", "Link the packages to the workflow's repository")
 	audience   = flag.String("audience", "", "Audience of a Forgejo Authorized Integration")
+	keep       = flag.String("keep", "", "Versions of each published package to keep in the repository, the published one included; empty or 0 keeps all")
 	debug      = flag.Bool("debug", false, "Enable debug logging")
 )
 
@@ -34,6 +35,7 @@ func main() {
 		Link:       *link,
 		Token:      os.Getenv("TOKEN"),
 		Audience:   *audience,
+		Keep:       *keep,
 	}
 	if err := apkpublish.Run(context.Background(), c, log, in); err != nil {
 		fmt.Fprintf(os.Stderr, "[apk-publish] ERROR: %v\n", err)

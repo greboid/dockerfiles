@@ -1,6 +1,6 @@
 package:
   name: os-release
-  version: 3.25.0
+  version: 3.25.1
   epoch: 0
   description: /etc/os-release identification file for container images
   target-architecture:
@@ -20,7 +20,7 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - alpine-release=3.25.0-r0
+      - alpine-release=3.25.1-r0
       - busybox
 
 pipeline:

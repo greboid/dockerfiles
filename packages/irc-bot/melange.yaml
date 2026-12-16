@@ -1,7 +1,7 @@
 package:
   name: irc-bot
   version: 5.1.2
-  epoch: 2
+  epoch: 4
   description: Extensible IRC bot with a gRPC plugin interface
   target-architecture:
     - x86_64
@@ -12,9 +12,9 @@ package:
       license: MIT
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r11
+      - ca-certificates-bundle=20261020-r12
       - tzdata=2026f-r0
-      - secret-env=0.2.0-r9
+      - secret-env=0.2.0-r11
 
 environment:
   contents:
@@ -28,16 +28,16 @@ environment:
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
-      - ca-certificates=20261020-r11@packages
+      - ca-certificates=20261020-r12@packages
       - git=2.56.1-r0
-      - go=1.27.5-r2@packages
-      - os-release=3.25.0-r0
+      - go=1.27.5-r4@packages
+      - os-release=3.25.1-r0
 
 pipeline:
   - uses: git-checkout
     with:
       expected-commit: 670b3c5fe3a25f328fce7c9037f669953ea332b8
-      repository: https://github.com/greboid/irc-bot
+      repository: https://git.mouse-lake.ts.net/greboid/irc-bot
       tag: v${{package.version}}
   - uses: go/build
     with:
@@ -57,7 +57,7 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths
@@ -71,7 +71,7 @@ test:
         grep -qx 'path = /usr/libexec/secret-env/irc-bot' /etc/secret-env/irc-bot.conf
 update:
   enabled: true
-  github:
+  forgejo:
     identifier: greboid/irc-bot
     strip-prefix: v
     use-tag: true

@@ -26,6 +26,7 @@ import (
 	"slices"
 	"strings"
 
+	"git.mouse-lake.ts.net/packages/actions/internal/apkindex"
 	"git.mouse-lake.ts.net/packages/actions/internal/dl"
 	"git.mouse-lake.ts.net/packages/actions/internal/gha"
 	"git.mouse-lake.ts.net/packages/actions/internal/tarx"
@@ -378,7 +379,7 @@ func bundleCompatLibs(binDir string, log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("fetch APKINDEX: %w", err)
 	}
-	index, err := apkIndexMember(indexGz)
+	index, err := apkindex.Member(indexGz)
 	if err != nil {
 		return err
 	}
@@ -471,28 +472,6 @@ func extractCompatLib(apkPath, memberPrefix, dst string) error {
 			return fmt.Errorf("checksum mismatch for %s: got %s want %s", name, got, want)
 		}
 		return os.Rename(part, dst)
-	}
-}
-
-// apkIndexMember pulls the APKINDEX member out of an APKINDEX.tar.gz.
-func apkIndexMember(gz []byte) ([]byte, error) {
-	gr, err := gzip.NewReader(bytes.NewReader(gz))
-	if err != nil {
-		return nil, fmt.Errorf("gunzip APKINDEX: %w", err)
-	}
-	defer gr.Close()
-	tr := tar.NewReader(gr)
-	for {
-		hdr, err := tr.Next()
-		if err == io.EOF {
-			return nil, fmt.Errorf("APKINDEX member not found")
-		}
-		if err != nil {
-			return nil, err
-		}
-		if hdr.Name == "APKINDEX" && hdr.Typeflag == tar.TypeReg {
-			return io.ReadAll(tr)
-		}
 	}
 }
 

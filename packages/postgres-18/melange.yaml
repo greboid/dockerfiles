@@ -1,7 +1,7 @@
 package:
   name: postgres-18
   version: 18.6
-  epoch: 21
+  epoch: 23
   description: PostgreSQL 18 database server
   target-architecture:
     - x86_64
@@ -12,7 +12,7 @@ package:
       license: PostgreSQL
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r11
+      - ca-certificates-bundle=20261020-r12
       - tzdata=2026f-r0
       - icu-data-full=78.3-r0
       - icu-libs=78.3-r0
@@ -37,9 +37,9 @@ environment:
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
-      - ca-certificates=20261020-r11@packages
+      - ca-certificates=20261020-r12@packages
       - git=2.56.1-r0
-      - os-release=3.25.0-r0
+      - os-release=3.25.1-r0
       - gcc=15.2.0-r9
       - make=4.4.1-r4
       - musl-dev=1.2.6-r7
@@ -90,7 +90,7 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
         - icu-data-full=78.3-r0
         - icu-libs=78.3-r0

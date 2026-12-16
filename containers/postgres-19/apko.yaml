@@ -9,10 +9,10 @@ contents:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
   packages:
-    - os-release=3.25.0-r0
-    - pgvector-19=1.0.0-r2
+    - os-release=3.25.1-r0
+    - pgvector-19=1.0.0-r4
     - busybox-binsh=1.38.0-r9
-    - postgres-entrypoint=0.1.0-r0
+    - postgres-entrypoint=0.1.0-r2
 
 accounts:
   run-as: 65532:65532

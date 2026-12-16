@@ -11,12 +11,12 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - os-release=3.25.0-r0
+    - os-release=3.25.1-r0
     - alpine-keys=2.6-r0
     - apk-tools=3.0.12-r0
     - busybox-binsh=1.38.0-r9
-    - go=1.27.5-r2@packages
-    - ca-certificates-bundle=20261020-r11@packages
+    - go=1.27.5-r4@packages
+    - ca-certificates-bundle=20261020-r12@packages
 
 accounts:
   run-as: 0

@@ -1,7 +1,7 @@
 package:
   name: libvips
   version: 8.19.0
-  epoch: 10
+  epoch: 12
   description: Fast image processing library with low memory needs
   target-architecture:
     - x86_64
@@ -38,9 +38,9 @@ environment:
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
-      - ca-certificates=20261020-r11@packages
+      - ca-certificates=20261020-r12@packages
       - git=2.56.1-r0
-      - os-release=3.25.0-r0
+      - os-release=3.25.1-r0
       - g++=15.2.0-r9
       - meson=1.12.1-r0
       - samurai=1.3-r0
@@ -97,7 +97,7 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
   pipeline:
     - name: Loader registration

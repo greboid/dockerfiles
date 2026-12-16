@@ -90,13 +90,36 @@ func (c *Client) Replace(ctx context.Context, uploadURL, fileURL, path string) e
 		return err
 	}
 	c.log.Info("replacing " + fileURL)
-	if err := c.send(ctx, http.MethodDelete, fileURL, "", http.StatusNoContent, http.StatusOK, http.StatusNotFound); err != nil {
+	if err := c.Delete(ctx, fileURL); err != nil {
 		return err
 	}
 	if err := c.Upload(ctx, uploadURL, path); err != nil {
 		return fmt.Errorf("the previous file was deleted but its replacement failed: %w", err)
 	}
 	return nil
+}
+
+// Delete removes the file at url; a file that is already gone is not an error.
+func (c *Client) Delete(ctx context.Context, url string) error {
+	return c.send(ctx, http.MethodDelete, url, "", http.StatusNoContent, http.StatusOK, http.StatusNotFound)
+}
+
+// Get returns the body at url.
+func (c *Client) Get(ctx context.Context, url string) ([]byte, error) {
+	var body []byte
+	err := c.retry(ctx, func() error {
+		resp, err := c.do(ctx, http.MethodGet, url, "")
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			return statusError(http.MethodGet+" "+url, resp)
+		}
+		body, err = io.ReadAll(resp.Body)
+		return err
+	})
+	return body, err
 }
 
 // Post sends an empty POST, accepting the given statuses.

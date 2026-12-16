@@ -10,11 +10,11 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r11@packages
+    - ca-certificates-bundle=20261020-r12@packages
     - tzdata=2026f-r0
-    - os-release=3.25.0-r0
-    - irc-bot=5.1.2-r2
-    - secret-env=0.2.0-r9
+    - os-release=3.25.1-r0
+    - irc-bot=5.1.2-r4
+    - secret-env=0.2.0-r11
 
 accounts:
   run-as: 65532:65532

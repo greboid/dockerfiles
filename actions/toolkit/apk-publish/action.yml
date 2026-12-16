@@ -16,6 +16,9 @@ inputs:
   link:
     description: Link the packages to the workflow's repository
     default: 'true'
+  keep:
+    description: Versions of each published package to leave in the repository, the published one included; older ones are deleted from this repository only. Empty or 0 keeps all
+    default: ''
   token:
     description: Access token; takes precedence over audience, then the job token
     default: ''
@@ -40,4 +43,5 @@ runs:
     - -publish=${{ inputs.publish }}
     - -link=${{ inputs.link }}
     - -audience=${{ inputs.audience }}
+    - -keep=${{ inputs.keep }}
     - -debug=${{ inputs.debug }}

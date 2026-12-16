@@ -1,7 +1,7 @@
 package:
   name: actions
-  version: 0.1.7
-  epoch: 3
+  version: 0.1.8
+  epoch: 0
   description: Forgejo Actions toolkit binaries (one subpackage per action)
   target-architecture:
     - x86_64
@@ -23,10 +23,10 @@ environment:
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
-      - ca-certificates=20261020-r11@packages
+      - ca-certificates=20261020-r12@packages
       - git=2.56.1-r0
-      - go=1.27.5-r2@packages
-      - os-release=3.25.0-r0
+      - go=1.27.5-r4@packages
+      - os-release=3.25.1-r0
 
 pipeline:
   - name: Check formatting, vet and test
@@ -132,7 +132,7 @@ subpackages:
     description: Forgejo action binary to publish apk files to a Forgejo registry
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-apk-publish" "${{targets.subpkgdir}}/usr/bin/action-apk-publish"
@@ -147,7 +147,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -163,7 +163,7 @@ subpackages:
     description: Forgejo action binary to summarise apko lock file changes
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-apko-changelog" "${{targets.subpkgdir}}/usr/bin/action-apko-changelog"
@@ -178,7 +178,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -194,8 +194,8 @@ subpackages:
     description: Forgejo action binary to build OCI images with buildah
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - buildah=1.46.1-r12
+        - ca-certificates-bundle=20261020-r12
+        - buildah=1.46.1-r14
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-build" "${{targets.subpkgdir}}/usr/bin/action-docker-build"
@@ -210,7 +210,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -230,7 +230,7 @@ subpackages:
     description: Forgejo action binary to log in to a container registry
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-login" "${{targets.subpkgdir}}/usr/bin/action-docker-login"
@@ -245,7 +245,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -261,8 +261,8 @@ subpackages:
     description: Forgejo action binary to build and push OCI images with buildah
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - buildah=1.46.1-r12
+        - ca-certificates-bundle=20261020-r12
+        - buildah=1.46.1-r14
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-push" "${{targets.subpkgdir}}/usr/bin/action-docker-push"
@@ -277,7 +277,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -297,7 +297,7 @@ subpackages:
     description: Forgejo action binary to publish files to the Forgejo generic registry
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-generic-publish" "${{targets.subpkgdir}}/usr/bin/action-generic-publish"
@@ -312,7 +312,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -328,7 +328,7 @@ subpackages:
     description: Forgejo action binary to check out the workflow repository
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-git-checkout" "${{targets.subpkgdir}}/usr/bin/action-git-checkout"
@@ -343,7 +343,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -359,7 +359,7 @@ subpackages:
     description: Forgejo action binary to commit changes in the workspace
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
         - git=2.56.1-r0
     pipeline:
       - runs: |
@@ -375,7 +375,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -393,7 +393,7 @@ subpackages:
     description: Forgejo action binary to push commits, rebasing on conflicts
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
         - git=2.56.1-r0
     pipeline:
       - runs: |
@@ -409,7 +409,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -427,8 +427,8 @@ subpackages:
     description: Forgejo action binary to build Go binaries
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - go=1.27.5-r2@packages
+        - ca-certificates-bundle=20261020-r12
+        - go=1.27.5-r4@packages
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-go-build" "${{targets.subpkgdir}}/usr/bin/action-go-build"
@@ -443,10 +443,10 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
           packages:
-            - os-release=3.25.0-r0@packages
+            - os-release=3.25.1-r0@packages
             - busybox=1.38.0-r9
-            - ca-certificates-bundle=20261020-r11@packages
-            - go=1.27.5-r2@packages
+            - ca-certificates-bundle=20261020-r12@packages
+            - go=1.27.5-r4@packages
       pipeline:
         - uses: test/paths
           with:
@@ -460,8 +460,8 @@ subpackages:
     description: Forgejo action binary to check Go formatting
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - go=1.27.5-r2@packages
+        - ca-certificates-bundle=20261020-r12
+        - go=1.27.5-r4@packages
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-go-lint" "${{targets.subpkgdir}}/usr/bin/action-go-lint"
@@ -476,10 +476,10 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
           packages:
-            - os-release=3.25.0-r0@packages
+            - os-release=3.25.1-r0@packages
             - busybox=1.38.0-r9
-            - ca-certificates-bundle=20261020-r11@packages
-            - go=1.27.5-r2@packages
+            - ca-certificates-bundle=20261020-r12@packages
+            - go=1.27.5-r4@packages
       pipeline:
         - uses: test/paths
           with:
@@ -493,7 +493,7 @@ subpackages:
     description: Forgejo action binary to install a Go toolchain
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-go-setup" "${{targets.subpkgdir}}/usr/bin/action-go-setup"
@@ -508,7 +508,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -519,8 +519,8 @@ subpackages:
     description: Forgejo action binary to run Go tests
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - go=1.27.5-r2@packages
+        - ca-certificates-bundle=20261020-r12
+        - go=1.27.5-r4@packages
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-go-test" "${{targets.subpkgdir}}/usr/bin/action-go-test"
@@ -535,10 +535,10 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
           packages:
-            - os-release=3.25.0-r0@packages
+            - os-release=3.25.1-r0@packages
             - busybox=1.38.0-r9
-            - ca-certificates-bundle=20261020-r11@packages
-            - go=1.27.5-r2@packages
+            - ca-certificates-bundle=20261020-r12@packages
+            - go=1.27.5-r4@packages
       pipeline:
         - uses: test/paths
           with:
@@ -552,8 +552,8 @@ subpackages:
     description: Forgejo action binary to run go vet
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
-        - go=1.27.5-r2@packages
+        - ca-certificates-bundle=20261020-r12
+        - go=1.27.5-r4@packages
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-go-vet" "${{targets.subpkgdir}}/usr/bin/action-go-vet"
@@ -568,10 +568,10 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
           packages:
-            - os-release=3.25.0-r0@packages
+            - os-release=3.25.1-r0@packages
             - busybox=1.38.0-r9
-            - ca-certificates-bundle=20261020-r11@packages
-            - go=1.27.5-r2@packages
+            - ca-certificates-bundle=20261020-r12@packages
+            - go=1.27.5-r4@packages
       pipeline:
         - uses: test/paths
           with:
@@ -585,7 +585,7 @@ subpackages:
     description: Forgejo action binary to install a Node.js toolchain
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-node-setup" "${{targets.subpkgdir}}/usr/bin/action-node-setup"
@@ -600,7 +600,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -616,7 +616,7 @@ subpackages:
     description: Forgejo action binary to fetch an ID token for a Forgejo Authorized Integration
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-oidc-token" "${{targets.subpkgdir}}/usr/bin/action-oidc-token"
@@ -631,7 +631,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -647,7 +647,7 @@ subpackages:
     description: Forgejo action binary to look up the latest Forgejo package version
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-package-latest" "${{targets.subpkgdir}}/usr/bin/action-package-latest"
@@ -662,7 +662,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -678,7 +678,7 @@ subpackages:
     description: Forgejo action binary to create Forgejo releases
     dependencies:
       runtime:
-        - ca-certificates-bundle=20261020-r11
+        - ca-certificates-bundle=20261020-r12
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-release" "${{targets.subpkgdir}}/usr/bin/action-release"
@@ -695,7 +695,7 @@ subpackages:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
             - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
           packages:
-            - os-release=3.25.0-r0
+            - os-release=3.25.1-r0
             - busybox=1.38.0-r9
       pipeline:
         - uses: test/paths
@@ -715,7 +715,7 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths

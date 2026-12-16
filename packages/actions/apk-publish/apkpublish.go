@@ -1,20 +1,24 @@
 // Package apkpublish publishes apk files to a Forgejo Alpine registry,
-// links them to the workflow's repository and checks them by downloading
-// them again.
+// links them to the workflow's repository, checks them by downloading
+// them again and optionally prunes older versions.
 package apkpublish
 
 import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
+	"git.mouse-lake.ts.net/packages/actions/internal/apkindex"
+	"git.mouse-lake.ts.net/packages/actions/internal/apkver"
 	"git.mouse-lake.ts.net/packages/actions/internal/gha"
 	"git.mouse-lake.ts.net/packages/actions/internal/pkgreg"
 )
@@ -29,6 +33,9 @@ type Inputs struct {
 	Link       string
 	Token      string
 	Audience   string
+	// Keep is how many versions of each published package to leave in the
+	// repository, the published one included; empty or 0 keeps them all.
+	Keep string
 }
 
 type apk struct {
@@ -50,6 +57,10 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 		}
 	}
 	owner, err := ownerOf(repo)
+	if err != nil {
+		return err
+	}
+	keep, err := parseKeep(in.Keep)
 	if err != nil {
 		return err
 	}
@@ -101,7 +112,75 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 		}
 		log.Info("published " + a.name)
 	}
+	if keep > 0 {
+		return prune(ctx, client, log, repo, apks, keep)
+	}
 	return nil
+}
+
+func parseKeep(s string) (int, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, nil
+	}
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("keep must be a whole number, got %q", s)
+	}
+	return n, nil
+}
+
+// prune deletes all but the keep newest versions of each published package
+// from repo. The published version always stays, even if it is not the
+// newest. Files are deleted one by one in this repository only, so the same
+// version published to another repository is untouched.
+func prune(ctx context.Context, client *pkgreg.Client, log *slog.Logger, repo string, apks []apk, keep int) error {
+	byArch := map[string][]apk{}
+	for _, a := range apks {
+		byArch[a.arch] = append(byArch[a.arch], a)
+	}
+	for _, arch := range slices.Sorted(maps.Keys(byArch)) {
+		gz, err := client.Get(ctx, repo+"/"+arch+"/APKINDEX.tar.gz")
+		if err != nil {
+			return fmt.Errorf("reading the index to prune: %w", err)
+		}
+		index, err := apkindex.Member(gz)
+		if err != nil {
+			return err
+		}
+		versions := apkindex.Versions(index)
+		for _, a := range byArch[arch] {
+			name, err := packageName(a.name)
+			if err != nil {
+				return err
+			}
+			published := strings.TrimSuffix(strings.TrimPrefix(a.name, name+"-"), ".apk")
+			for _, v := range stale(versions[name], published, keep) {
+				file := name + "-" + v + ".apk"
+				if err := client.Delete(ctx, repo+"/"+arch+"/"+url.PathEscape(file)); err != nil {
+					return err
+				}
+				log.Info("pruned " + file)
+			}
+		}
+	}
+	return nil
+}
+
+// stale returns the versions to delete: all but published and the keep-1
+// newest others.
+func stale(versions []string, published string, keep int) []string {
+	var others []string
+	for _, v := range versions {
+		if v != published && !slices.Contains(others, v) {
+			others = append(others, v)
+		}
+	}
+	slices.SortFunc(others, func(a, b string) int { return apkver.Compare(b, a) })
+	if len(others) <= keep-1 {
+		return nil
+	}
+	return others[keep-1:]
 }
 
 var urlPattern = regexp.MustCompile(`https?://[^\s"']+`)

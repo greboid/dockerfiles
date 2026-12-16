@@ -22,6 +22,11 @@ Builds the packages described by melange.yaml into dist, then runs the
 recipe's tests against them. Packages are signed with $APK_SIGNING_KEY; when
 it is not set, keys/packages.rsa is used, and generated if it is missing.
 
+-version and the -git-* options build a changed copy of the recipe, written
+to .melange-build.yaml next to it, for example to build a branch head:
+
+  melange-build -version 1.2.3_git4 -git-branch master -git-commit <sha>
+
 Options:
 `
 
@@ -44,6 +49,7 @@ type options struct {
 	gitRepoURL string
 	repos      []string
 	dryRun     bool
+	overrides  overrides
 }
 
 type app struct {
@@ -85,6 +91,10 @@ func (a app) run(ctx context.Context, args []string) int {
 		return nil
 	})
 	fs.BoolVar(&o.dryRun, "n", false, "print the melange commands instead of running them")
+	fs.StringVar(&o.overrides.version, "version", "", "build this package version instead of the recipe's; the epoch becomes 0")
+	fs.StringVar(&o.overrides.repository, "git-repository", "", "repository for the recipe's git-checkout step")
+	fs.StringVar(&o.overrides.branch, "git-branch", "", "branch for the recipe's git-checkout step, in place of its tag")
+	fs.StringVar(&o.overrides.commit, "git-commit", "", "expected-commit for the recipe's git-checkout step")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -115,6 +125,13 @@ func (a app) repoURL() string {
 
 // build returns the exit status, or an error when melange could not run.
 func (a app) build(ctx context.Context, o options) (int, error) {
+	if o.overrides.any() {
+		config, err := writeOverrides(o.config, o.overrides)
+		if err != nil {
+			return 0, err
+		}
+		o.config = config
+	}
 	key, err := filepath.Abs(keyFile)
 	if err != nil {
 		return 0, err

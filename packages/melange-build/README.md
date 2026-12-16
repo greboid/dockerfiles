@@ -19,6 +19,18 @@ melange-build [-metrics-url <url>] [-n]
 - `$ORG_KEY`, when set, is passed to melange as an extra keyring file.
 - `-config` builds a recipe in another directory; `-git-repo-url` then names
   its repository. `-repository-append` adds package repositories.
+- `-version <version>` builds that package version instead of the recipe's,
+  with epoch 0. `-git-repository`, `-git-branch` and `-git-commit` change the
+  recipe's `git-checkout` step: the one whose `tag` uses the package version,
+  or the only one. `-git-branch` replaces the step's `tag`, and `-git-commit`
+  sets its `expected-commit`. The changed recipe is written to
+  `.melange-build.yaml` next to the original, which is left alone, and is
+  built and tested in its place. To build a branch head:
+
+  ```
+  melange-build -version 5.1.2_git7 -git-branch master -git-commit <sha> \
+    -git-repository https://git.mouse-lake.ts.net/greboid/irc-bot
+  ```
 - Prints the build's wall time, CPU time and memory use. `-metrics-url` also
   sends them to a VictoriaMetrics server; a failure to send them does not
   fail the build.

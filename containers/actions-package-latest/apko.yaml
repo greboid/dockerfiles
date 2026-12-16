@@ -11,10 +11,10 @@ contents:
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - alpine-baselayout-data=3.8.0-r0
-    - ca-certificates-bundle=20261020-r11@packages
+    - ca-certificates-bundle=20261020-r12@packages
     - tzdata=2026f-r0
-    - os-release=3.25.0-r0
-    - action-package-latest=0.1.7-r3
+    - os-release=3.25.1-r0
+    - action-package-latest=0.1.8-r0
 
 accounts:
   run-as: 0

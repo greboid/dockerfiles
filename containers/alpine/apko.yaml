@@ -17,9 +17,9 @@ contents:
     - busybox-binsh=1.38.0-r9
     - musl=1.2.6-r7
     - musl-utils=1.2.6-r7
-    - ca-certificates-bundle=20261020-r11@packages
+    - ca-certificates-bundle=20261020-r12@packages
     - tzdata=2026f-r0
-    - os-release=3.25.0-r0
+    - os-release=3.25.1-r0
 
 accounts:
   run-as: 0

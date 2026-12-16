@@ -1,7 +1,7 @@
 package:
   name: runcage
   version: 0.4.1
-  epoch: 6
+  epoch: 8
   description: Docker OCI runtime wrapper decrypting SOPS documents into per-container tmpfs secrets
   target-architecture:
     - x86_64
@@ -26,10 +26,10 @@ environment:
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
       - busybox=1.38.0-r9
-      - ca-certificates=20261020-r11@packages
+      - ca-certificates=20261020-r12@packages
       - git=2.56.1-r0
-      - go=1.27.5-r2@packages
-      - os-release=3.25.0-r0
+      - go=1.27.5-r4@packages
+      - os-release=3.25.1-r0
 
 pipeline:
   - uses: git-checkout
@@ -61,7 +61,7 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
   pipeline:
     - uses: test/paths

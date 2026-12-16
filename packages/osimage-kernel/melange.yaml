@@ -1,7 +1,7 @@
 package:
   name: osimage-kernel
   version: 7.3.8
-  epoch: 4
+  epoch: 8
   description: Alpine linux-stable kernel repacked into the bootc /usr/lib/modules layout, trimmed for headless servers
   target-architecture:
     - x86_64
@@ -26,13 +26,13 @@ environment:
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
-      - os-release=3.25.0-r0
+      - os-release=3.25.1-r0
       - busybox=1.38.0-r9
       - bash=5.3.9-r2
       - kmod=34.4-r0
-      - dracut=113-r9@packages
-      - bootc=1.17.6-r1
-      - systemd=262.2-r7
+      - dracut=113-r11@packages
+      - bootc=1.17.6-r3
+      - systemd=262.2-r9
       - lsblk=2.42.4-r3
       - findmnt=2.42.4-r3
       - util-linux-login=2.42.4-r3
@@ -147,10 +147,10 @@ test:
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
         - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
       packages:
-        - os-release=3.25.0-r0
+        - os-release=3.25.1-r0
         - busybox=1.38.0-r9
         - kmod=34.4-r0
-        - dracut=113-r9@packages
+        - dracut=113-r11@packages
         - linux-firmware-none=20261124-r0
         - osimage-kernel-initramfs-live
   pipeline:
