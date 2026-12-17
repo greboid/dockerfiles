@@ -1,7 +1,7 @@
 package:
   name: sqlite-backup
   version: 0.1.0
-  epoch: 2
+  epoch: 6
   description: Writes consistent copies of live SQLite databases for file based backups
   target-architecture:
     - x86_64
@@ -26,12 +26,11 @@ environment:
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
-      - busybox=1.38.0-r9
-      - ca-certificates=20261020-r12@packages
-      - git=2.56.1-r0
-      - go=1.27.5-r4@packages
-      - os-release=3.25.1-r0
-      - sqlite=3.54.1-r0
+      - busybox
+      - git
+      - go=1.27.5-r7@packages
+      - os-release
+      - sqlite=3.54.1-r1
 
 pipeline:
   - name: Run tests
@@ -56,8 +55,8 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.1-r0
-        - busybox=1.38.0-r9
+        - os-release
+        - busybox
   pipeline:
     - uses: test/paths
       with:

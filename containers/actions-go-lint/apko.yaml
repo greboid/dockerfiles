@@ -10,11 +10,18 @@ contents:
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - alpine-baselayout-data=3.8.0-r0
-    - ca-certificates-bundle=20261020-r12@packages
+    - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0@packages
-    - go=1.27.5-r4@packages
-    - action-go-lint=0.1.8-r0@packages
+    - go=1.27.5-r7@packages
+    - action-go-lint=0.1.8-r5@packages
+    - binutils=2.45.1-r1
+    - gcc=15.2.0-r9
+    - git=2.56.1-r0
+    - libgcc-static=15.2.0-r9
+    - musl=1.2.6-r7
+    - musl-dev=1.2.6-r7
+    - patch=2.8.1-r0
 
 accounts:
   run-as: 0

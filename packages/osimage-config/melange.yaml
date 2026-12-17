@@ -1,7 +1,7 @@
 package:
   name: osimage-config
   version: 2.0.0
-  epoch: 5
+  epoch: 6
   description: OS configuration for osimage bootc images (site policy and baked systemd enablement)
   target-architecture:
     - x86_64
@@ -13,7 +13,7 @@ package:
     replaces:
       - alpine-baselayout
     runtime:
-      - busybox-binsh=1.38.0-r9
+      - busybox-binsh=1.38.0-r10
 
 environment:
   contents:
@@ -24,8 +24,8 @@ environment:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     packages:
-      - os-release=3.25.1-r0
-      - busybox=1.38.0-r9
+      - os-release
+      - busybox
 
 pipeline:
   - name: Install the osimage configuration tree
@@ -116,8 +116,8 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.1-r0
-        - busybox=1.38.0-r9
+        - os-release
+        - busybox
         - alpine-baselayout=3.8.0-r0
   pipeline:
     - name: Enablement symlinks and osimage units are in place

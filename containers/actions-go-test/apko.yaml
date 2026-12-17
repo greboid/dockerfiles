@@ -10,13 +10,13 @@ contents:
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - alpine-baselayout-data=3.8.0-r0
-    - busybox=1.38.0-r9
-    - busybox-binsh=1.38.0-r9
-    - ca-certificates-bundle=20261020-r12@packages
+    - busybox=1.38.0-r10
+    - busybox-binsh=1.38.0-r10
+    - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0@packages
-    - go=1.27.5-r4@packages
-    - action-go-test=0.1.8-r0@packages
+    - go=1.27.5-r7@packages
+    - action-go-test=0.1.8-r5@packages
 
 accounts:
   run-as: 0

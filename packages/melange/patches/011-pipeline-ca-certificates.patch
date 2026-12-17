@@ -1,0 +1,36 @@
+diff --git c/pkg/build/pipelines/cargo/build.yaml i/pkg/build/pipelines/cargo/build.yaml
+index 4a4eb44..c5abaa3 100644
+--- c/pkg/build/pipelines/cargo/build.yaml
++++ i/pkg/build/pipelines/cargo/build.yaml
+@@ -4,6 +4,7 @@ needs:
+   packages:
+     - build-base
+     - busybox
++    - ca-certificates-bundle
+     - cargo-auditable
+     - rust
+ 
+diff --git c/pkg/build/pipelines/fetch.yaml i/pkg/build/pipelines/fetch.yaml
+index 3eb66f0..7f858e7 100644
+--- c/pkg/build/pipelines/fetch.yaml
++++ i/pkg/build/pipelines/fetch.yaml
+@@ -2,6 +2,7 @@ name: Fetch and extract external object into workspace
+ 
+ needs:
+   packages:
++    - ca-certificates-bundle
+     - wget
+ 
+ inputs:
+diff --git c/pkg/build/pipelines/git-checkout.yaml i/pkg/build/pipelines/git-checkout.yaml
+index e2c6038..7d46a3d 100644
+--- c/pkg/build/pipelines/git-checkout.yaml
++++ i/pkg/build/pipelines/git-checkout.yaml
+@@ -2,6 +2,7 @@ name: Check out sources from git
+ 
+ needs:
+   packages:
++    - ca-certificates-bundle
+     - git
+ 
+ inputs:

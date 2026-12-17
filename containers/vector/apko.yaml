@@ -11,12 +11,12 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r12@packages
+    - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - vector-bin=0.62.0-r1
-    - vector-config=1.0.0-r18
-    - vector-config-common=1.0.0-r18
+    - vector-bin=0.62.0-r2
+    - vector-config=1.0.0-r20
+    - vector-config-common=1.0.0-r20
 
 accounts:
   run-as: 65532:65532

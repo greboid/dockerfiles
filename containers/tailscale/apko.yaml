@@ -10,12 +10,12 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r12@packages
+    - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - tailscale=1.106.4-r10
-    - containerboot=1.106.4-r8
-    - secret-env=0.2.0-r11
+    - tailscale=1.106.4-r13
+    - containerboot=1.106.4-r12
+    - secret-env=0.2.0-r13
 
 accounts:
   run-as: 65532:65532

@@ -11,6 +11,7 @@
 | `008-embedded-org-pipelines.patch` | Org forks of upstream pipelines, embedded via the existing `//go:embed pipelines/*`: `cargo/build` (POSIX `sh` tests instead of bash `[[ ]]`), `autoconf/configure` (POSIX `sh` test instead of bash `[[ ]]`). The org-only pipelines and the `go/build` replacement are in `overlay/` (see below). Upstream pipelines that were byte-identical (or comment-only diffs) are not carried. Replaces the `--pipeline-dirs` overlay cloned from the common repo in CI. |
 | `009-update-version-from-apk.patch` | New `update.version-from-apk` string field in `pkg/config`, an `UPDATE.md` section and a parse test. melange ignores it; depbot sets `package.version` from the named APK pin. Config loading is `KnownFields(true)`, so recipes using it fail every build without it. |
 | `010-pinned-pipeline-needs.patch` | `pkg/build/compile.go`: a pipeline need given as a bare name is dropped when the environment already pins that package. Otherwise `go` from `go/build` conflicts with a tagged pin such as `go=1.27.5-r1@packages`. Tests in `compile_needs_test.go`. |
+| `011-pipeline-ca-certificates.patch` | `git-checkout`, `fetch` and `cargo/build` need `ca-certificates-bundle` (after `008` for `cargo/build`), so recipes need not pin it in their build environment. The overlay `go/build` and `pnpm/install` need it too. |
 
 ## overlay/
 

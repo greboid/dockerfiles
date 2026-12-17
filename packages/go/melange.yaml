@@ -1,7 +1,7 @@
 package:
   name: go
   version: 1.27.5
-  epoch: 4
+  epoch: 7
   description: Source-built Go toolchain at the legacy /usr/local/go path
   options:
     no-depends: true
@@ -15,14 +15,14 @@ package:
       license: BSD-3-Clause
   dependencies:
     runtime:
-      - ca-certificates-bundle=20261020-r12
-      - binutils=2.45.1-r1
-      - gcc=15.2.0-r9
-      - git=2.56.1-r0
-      - libgcc-static=15.2.0-r9
-      - musl=1.2.6-r7
-      - musl-dev=1.2.6-r7
-      - patch=2.8.1-r0
+      - ca-certificates-bundle
+      - binutils
+      - gcc
+      - git
+      - libgcc-static
+      - musl
+      - musl-dev
+      - patch
 
 environment:
   contents:
@@ -36,11 +36,10 @@ environment:
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
     packages:
-      - busybox=1.38.0-r9
-      - ca-certificates-bundle=20261020-r12@packages
+      - busybox
       - bash=5.3.9-r2
       - binutils=2.45.1-r1
-      - os-release=3.25.1-r0
+      - os-release
       - gcc=15.2.0-r9
       - musl-dev=1.2.6-r7
       - go=1.27.5-r0@ac
@@ -81,8 +80,8 @@ test:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
       packages:
-        - os-release=3.25.1-r0
-        - busybox=1.38.0-r9
+        - os-release
+        - busybox
     environment:
       PATH: /go/bin:/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       GOPATH: /go

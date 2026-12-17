@@ -3,6 +3,7 @@ name: Build go code
 needs:
   packages:
     - busybox
+    - ca-certificates-bundle
     - go
 
 inputs:

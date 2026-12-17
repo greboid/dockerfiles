@@ -11,16 +11,16 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - ca-certificates-bundle=20261020-r12@packages
+    - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - forgejo=17.0.3-r5@packages
-    - secret-env=0.2.0-r11
+    - forgejo=17.0.3-r9@packages
+    - secret-env=0.2.0-r13
     - git=2.56.1-r0
     - bash=5.3.9-r2
     - rsync=3.5.2-r1
     - asciidoctor=2.0.26-r2
-    - healthprobe=0.1.0-r1
+    - healthprobe=0.1.0-r4
 
 accounts:
   run-as: 65532:65532

@@ -3,6 +3,7 @@ name: Install the dependencies of a pnpm workspace.
 needs:
   packages:
     - busybox
+    - ca-certificates-bundle
     - nodejs
     - npm
 
