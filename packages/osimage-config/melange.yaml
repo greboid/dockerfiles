@@ -1,7 +1,7 @@
 package:
   name: osimage-config
   version: 2.0.0
-  epoch: 6
+  epoch: 8
   description: OS configuration for osimage bootc images (site policy and baked systemd enablement)
   target-architecture:
     - x86_64
@@ -13,7 +13,7 @@ package:
     replaces:
       - alpine-baselayout
     runtime:
-      - busybox-binsh=1.38.0-r10
+      - busybox-binsh=1.38.0-r13
 
 environment:
   contents:

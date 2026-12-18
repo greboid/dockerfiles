@@ -105,22 +105,22 @@ func Run(c *gha.Context, log *slog.Logger, in Inputs) error {
 		return fmt.Errorf("node-version, node-version-file, a .nvmrc or a package.json is required")
 	}
 
+	distBase, variant := nodeDistURL, ""
+	if muslImage() {
+		distBase, variant = nodeUnofficialDistURL, "-musl"
+		log.Info("musl-based image detected; using musl builds from unofficial-builds.nodejs.org")
+	}
+	// The unofficial index is used for musl so resolution only picks
+	// releases whose musl build has been published; it lags official ones.
 	var index []nodeIndexEntry
-	if err := dl.FetchJSON(nodeDistURL+"index.json", &index); err != nil {
+	if err := dl.FetchJSON(distBase+"index.json", &index); err != nil {
 		return fmt.Errorf("fetch version list: %w", err)
 	}
-	entry, filename, err := resolveNode(index, versionInput)
+	entry, filename, err := resolveNode(index, versionInput, variant)
 	if err != nil {
 		return err
 	}
 	nodeVersion := strings.TrimPrefix(entry.Version, "v")
-
-	distBase := nodeDistURL
-	if muslImage() {
-		distBase = nodeUnofficialDistURL
-		filename = muslFilename(filename)
-		log.Info("musl-based image detected; using musl builds from unofficial-builds.nodejs.org")
-	}
 
 	installRoot := in.InstallDir
 	if installRoot == "" {
@@ -505,13 +505,6 @@ func parseAPKINDEX(b []byte) map[string]apkPackage {
 	return pkgs
 }
 
-// muslFilename maps an official linux tarball name onto its musl
-// counterpart from unofficial-builds.nodejs.org, e.g.
-// node-v22.13.1-linux-x64.tar.gz -> node-v22.13.1-linux-x64-musl.tar.gz.
-func muslFilename(filename string) string {
-	return strings.TrimSuffix(filename, ".tar.gz") + "-musl.tar.gz"
-}
-
 // muslImage reports whether the runner image is musl-based.
 func muslImage() bool {
 	return detectMusl(runtime.GOARCH, os.Stat)
@@ -637,15 +630,23 @@ func nodeArch(goarch string) string {
 	}
 }
 
-// resolveNode picks the index entry matching pattern and the linux
-// tar.gz for the current architecture.
-func resolveNode(index []nodeIndexEntry, pattern string) (*nodeIndexEntry, string, error) {
+// resolveNode picks the newest index entry matching pattern that has a
+// linux tar.gz for the current architecture and variant ("" or "-musl").
+func resolveNode(index []nodeIndexEntry, pattern, variant string) (*nodeIndexEntry, string, error) {
 	p := strings.TrimSpace(strings.ToLower(pattern))
 	p = strings.TrimPrefix(p, "v")
+	platform := "linux-" + nodeArch(runtime.GOARCH) + variant
+	unbuilt := ""
 
 	best := -1
 	bestV := ver.Version{}
 	consider := func(i int, v ver.Version) {
+		if !slices.Contains(index[i].Files, platform) {
+			if unbuilt == "" {
+				unbuilt = index[i].Version
+			}
+			return
+		}
 		if best < 0 || ver.Compare(v, bestV) > 0 {
 			best, bestV = i, v
 		}
@@ -680,8 +681,7 @@ func resolveNode(index []nodeIndexEntry, pattern string) (*nodeIndexEntry, strin
 				return nil, "", fmt.Errorf("invalid node-version %q: %w", pattern, err)
 			}
 			if ver.Compare(v, want) == 0 {
-				best = i
-				bestV = v
+				consider(i, v)
 			} else if strings.Count(p, ".") == 1 && v.Major == want.Major && v.Minor == want.Minor {
 				consider(i, v)
 			} else if strings.Count(p, ".") == 0 && v.Major == want.Major {
@@ -690,13 +690,12 @@ func resolveNode(index []nodeIndexEntry, pattern string) (*nodeIndexEntry, strin
 		}
 	}
 	if best < 0 {
+		if unbuilt != "" {
+			return nil, "", fmt.Errorf("no Node.js release matching %q has a %s tar.gz (e.g. %s)", pattern, platform, unbuilt)
+		}
 		return nil, "", fmt.Errorf("no Node.js release found matching %q", pattern)
 	}
-	arch := nodeArch(runtime.GOARCH)
-	if slices.Contains(index[best].Files, "linux-"+arch) {
-		return &index[best], fmt.Sprintf("node-%s-linux-%s.tar.gz", index[best].Version, arch), nil
-	}
-	return nil, "", fmt.Errorf("Node.js %s has no linux/%s tar.gz", index[best].Version, arch)
+	return &index[best], fmt.Sprintf("node-%s-%s.tar.gz", index[best].Version, platform), nil
 }
 
 func ltsName(e *nodeIndexEntry) string {

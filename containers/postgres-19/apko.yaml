@@ -11,7 +11,7 @@ contents:
   packages:
     - os-release=3.25.1-r0
     - pgvector-19=1.0.0-r7
-    - busybox-binsh=1.38.0-r10
+    - busybox-binsh=1.38.0-r13
     - postgres-entrypoint=0.1.0-r5
     - ca-certificates-bundle=20261020-r13@packages
 

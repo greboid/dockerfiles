@@ -50,7 +50,7 @@ func TestResolveNode(t *testing.T) {
 		{"junk!!", "", true},
 	}
 	for _, c := range cases {
-		e, filename, err := resolveNode(testIndex(), c.pattern)
+		e, filename, err := resolveNode(testIndex(), c.pattern, "")
 		if c.wantErr {
 			if err == nil {
 				t.Errorf("resolveNode(%q): expected error", c.pattern)
@@ -71,8 +71,29 @@ func TestResolveNode(t *testing.T) {
 	}
 
 	noLinux := []nodeIndexEntry{{Version: "v22.13.1", Lts: "Jod", Files: []string{"win-x64-zip"}}}
-	if _, _, err := resolveNode(noLinux, "22"); err == nil {
+	if _, _, err := resolveNode(noLinux, "22", ""); err == nil {
 		t.Error("expected error when no linux tarball is available")
+	}
+}
+
+func TestResolveNodeSkipsUnbuiltVariant(t *testing.T) {
+	musl := "linux-" + nodeArch(runtime.GOARCH) + "-musl"
+	index := []nodeIndexEntry{
+		{Version: "v26.15.1", Lts: "Lithium", Files: []string{"headers"}},
+		{Version: "v26.15.0", Lts: "Lithium", Files: []string{"headers", musl}},
+	}
+	for _, pattern := range []string{"latest", "lts/*", "26"} {
+		e, filename, err := resolveNode(index, pattern, "-musl")
+		if err != nil {
+			t.Fatalf("resolveNode(%q): %v", pattern, err)
+		}
+		wantFile := "node-v26.15.0-" + musl + ".tar.gz"
+		if e.Version != "v26.15.0" || filename != wantFile {
+			t.Errorf("resolveNode(%q) = %s %s want v26.15.0 %s", pattern, e.Version, filename, wantFile)
+		}
+	}
+	if _, _, err := resolveNode(index, "26.15.1", "-musl"); err == nil || !strings.Contains(err.Error(), musl) {
+		t.Errorf("resolveNode(26.15.1) err = %v, want missing %s build", err, musl)
 	}
 }
 
@@ -247,14 +268,6 @@ func TestWithoutEnv(t *testing.T) {
 	}
 	if count != 1 {
 		t.Errorf("got %d PATH entries, want 1", count)
-	}
-}
-
-func TestMuslFilename(t *testing.T) {
-	got := muslFilename("node-v22.13.1-linux-x64.tar.gz")
-	want := "node-v22.13.1-linux-x64-musl.tar.gz"
-	if got != want {
-		t.Errorf("muslFilename = %q want %q", got, want)
 	}
 }
 

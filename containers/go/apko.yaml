@@ -14,7 +14,7 @@ contents:
     - os-release=3.25.1-r0
     - alpine-keys=2.6-r0
     - apk-tools=3.0.12-r0
-    - busybox-binsh=1.38.0-r10
+    - busybox-binsh=1.38.0-r13
     - go=1.27.5-r7@packages
     - ca-certificates-bundle=20261020-r13@packages
     - binutils=2.45.1-r1
