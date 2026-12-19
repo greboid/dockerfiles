@@ -1,7 +1,7 @@
 package:
   name: forgejo
   version: 17.0.3
-  epoch: 9
+  epoch: 10
   description: Forgejo self-hosted software forge (Gitea fork)
   target-architecture:
     - x86_64
@@ -32,7 +32,7 @@ environment:
       - go=1.27.5-r7@packages
       - os-release
       - make=4.4.1-r4
-      - nodejs=26.15.0-r1
+      - nodejs=26.15.1-r0
       - npm=12.2.3-r0
       - gcc=15.2.0-r9
       - musl-dev=1.2.6-r7

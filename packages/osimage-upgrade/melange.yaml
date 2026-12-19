@@ -1,7 +1,7 @@
 package:
   name: osimage-upgrade
   version: 1.0.0
-  epoch: 50
+  epoch: 51
   description: osimage upgrade tooling (bootc upgrade with explicit composefs finalize)
   target-architecture:
     - x86_64
@@ -64,7 +64,7 @@ test:
     - name: Wrapper is present and boots bootc
       runs: |
         test -x /usr/bin/osimage-upgrade
-        /usr/bin/upgrade --help | grep -q -- "--live NAME"
+        /usr/bin/upgrade --help | grep -q -- '--live \[NAME\.\.\.\]'
         /usr/bin/upgrade --help | grep -q "(osimage-upgrade)"
         test -f /usr/share/osimage-upgrade/live/osimage-upgrade.json
         test -x /usr/libexec/osimage-upgrade/osimage-upgrade

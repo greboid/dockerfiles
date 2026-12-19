@@ -13,7 +13,7 @@ contents:
     - os-release=3.25.1-r0
     - rust-toolchain=1.98.1-r17
     - alpine-keys=2.6-r0
-    - apk-tools=3.0.12-r0
+    - apk-tools=3.0.13-r0
     - bash=5.3.9-r2
     - busybox-binsh=1.38.0-r13
     - ca-certificates-bundle=20261020-r13@packages

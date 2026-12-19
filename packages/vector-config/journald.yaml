@@ -3,6 +3,23 @@ data_dir: /var/lib/vector-journald
 sources:
   journald:
     type: journald
+  host:
+    type: host_metrics
+    collectors: [cpu, disk, filesystem, host, load, memory, network]
+    scrape_interval_secs: 60
+    filesystem:
+      filesystems:
+        includes: [ext4, vfat, btrfs, xfs]
+    network:
+      devices:
+        excludes: [lo, "veth*", "br-*", docker0]
+  failed_units:
+    type: exec
+    mode: scheduled
+    scheduled:
+      exec_interval_secs: 60
+    command: [systemctl, show, --property=NFailedUnits, --value]
+    include_stderr: false
 
 transforms:
   shape:
@@ -23,6 +40,19 @@ transforms:
     type: remap
     inputs: [shape]
     file: /etc/vector/parse.vrl
+  failed_units_parse:
+    type: remap
+    inputs: [failed_units]
+    source: .failed = to_int!(string!(.message))
+  failed_units_metric:
+    type: log_to_metric
+    inputs: [failed_units_parse]
+    metrics:
+      - type: gauge
+        field: failed
+        name: systemd_failed_units
+        tags:
+          host: "{{host}}"
 
 sinks:
   victorialogs:
@@ -40,6 +70,12 @@ sinks:
       type: disk
       max_size: 536870912
       when_full: block
+  victoriametrics:
+    type: prometheus_remote_write
+    inputs: [host, failed_units_metric]
+    endpoint: https://vm.mouse-lake.ts.net/api/v1/write
+    healthcheck:
+      enabled: false
 
 tests:
   - name: logrus logfmt from dockerd
@@ -106,3 +142,22 @@ tests:
           - type: vrl
             source: |
               assert_eq!(.level, "info")
+  - name: failed unit count becomes a gauge
+    inputs:
+      - insert_at: failed_units_parse
+        type: log
+        log_fields:
+          host: n1
+          message: "2"
+    outputs:
+      - extract_from: failed_units_parse
+        conditions:
+          - type: vrl
+            source: assert_eq!(.failed, 2)
+      - extract_from: failed_units_metric
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.name, "systemd_failed_units")
+              assert_eq!(.tags.host, "n1")
+              assert_eq!(.type, "gauge")

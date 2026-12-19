@@ -41,8 +41,11 @@ func TestDetachable(t *testing.T) {
 	}{
 		{args: []string{"--live", "tailscale"}, want: "osimage-upgrade-live-tailscale"},
 		{args: []string{"--live", "tailscale"}, detached: true},
-		{args: []string{"--live"}},
-		{args: []string{"--live", "a", "b"}},
+		{args: []string{"--live"}, want: "osimage-upgrade-live"},
+		{args: []string{"--live"}, detached: true},
+		{args: []string{"--live", "a", "b"}, want: "osimage-upgrade-live"},
+		{args: []string{"--live", "a", "../x"}},
+		{args: []string{"--live", "a", "--apply"}},
 		{args: []string{"--live", "../x"}},
 		{args: []string{"--apply"}, want: "osimage-upgrade-apply"},
 		{args: []string{"--apply", "--quiet"}, want: "osimage-upgrade-apply"},

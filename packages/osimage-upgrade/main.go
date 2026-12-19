@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 )
@@ -33,8 +34,10 @@ Exits without finalizing if there are no changes to apply.
            supports live updates (%[2]s), otherwise reboot; runs in
            the transient unit osimage-upgrade-apply
   --reboot  reboot into the staged deployment when complete
-  --live NAME  stage and finalize any update, then activate NAME from it;
-               runs in the transient unit osimage-upgrade-live-NAME
+  --live [NAME...]  stage and finalize any update, then activate each NAME
+                    from it, or every package that can be updated live if
+                    omitted; runs in the transient unit osimage-upgrade-live,
+                    or osimage-upgrade-live-NAME for a single NAME
   --live-status  show live selections and transaction state
   --scheduled  run --apply from the timer
 `, filepath.Base(os.Args[0]), names())
@@ -86,18 +89,31 @@ func upgrade(args []string) error {
 	}
 
 	var liveAfterStaging []component
+	var liveAll bool
 	if len(args) > 0 {
 		switch args[0] {
 		case "--live":
-			if len(args) != 2 {
-				usage(os.Stderr)
-				return exitCode(usageError)
+			if len(args) == 1 {
+				cs, err := components()
+				if err != nil {
+					return err
+				}
+				if len(cs) == 0 {
+					return errors.New("no packages support live updates on the booted image")
+				}
+				liveAfterStaging, liveAll = cs, true
 			}
-			c, err := lookup(args[1])
-			if err != nil {
-				return err
+			for i, name := range args[1:] {
+				if slices.Contains(args[1:i+1], name) {
+					continue
+				}
+				c, err := lookup(name)
+				if err != nil {
+					return err
+				}
+				liveAfterStaging = append(liveAfterStaging, c)
 			}
-			liveAfterStaging, args = []component{c}, nil
+			args = nil
 		case "--live-status":
 			if len(args) != 1 {
 				usage(os.Stderr)
@@ -161,7 +177,12 @@ func upgrade(args []string) error {
 	if len(liveAfterStaging) > 0 {
 		var errs []error
 		for _, c := range liveAfterStaging {
-			if err := runActivate(c); err != nil {
+			err := runActivate(c)
+			if _, ok := errors.AsType[ineligibleError](err); ok && liveAll {
+				fmt.Printf("== skipping %s: %v\n", c.name, err)
+				continue
+			}
+			if err != nil {
 				errs = append(errs, fmt.Errorf("%s: %w", c.name, err))
 			}
 		}
@@ -240,8 +261,16 @@ func detachable(args []string) (string, bool) {
 	if os.Getenv(detachedEnv) != "" {
 		return "", false
 	}
-	if len(args) == 2 && args[0] == "--live" && namePattern.MatchString(args[1]) {
-		return "osimage-upgrade-live-" + args[1], true
+	if len(args) > 0 && args[0] == "--live" {
+		for _, name := range args[1:] {
+			if !namePattern.MatchString(name) {
+				return "", false
+			}
+		}
+		if len(args) == 2 {
+			return "osimage-upgrade-live-" + args[1], true
+		}
+		return "osimage-upgrade-live", true
 	}
 	o, help := parse(args)
 	if o.apply && !o.passthrough && !help {

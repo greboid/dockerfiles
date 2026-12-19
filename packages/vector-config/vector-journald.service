@@ -1,10 +1,12 @@
 [Unit]
-Description=Ship the systemd journal to VictoriaLogs with Vector
+Description=Ship the systemd journal and host metrics with Vector
 Wants=network-online.target
 After=network-online.target tailscaled.service
 
 [Service]
 ExecStart=/usr/bin/vector --config-yaml /etc/vector/journald.yaml
+# Uses the image's static user if it has one, which systemctl needs to reach D-Bus.
+User=vector-journald
 DynamicUser=yes
 SupplementaryGroups=systemd-journal
 StateDirectory=vector-journald

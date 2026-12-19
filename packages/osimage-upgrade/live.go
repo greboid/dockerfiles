@@ -216,6 +216,10 @@ type release struct{ Path, Version, Deployment string }
 
 var errCurrent = errors.New("already active")
 
+// ineligibleError reports that the staged version cannot run on the booted
+// image and needs a reboot.
+type ineligibleError struct{ error }
+
 // activeVersion returns the APK version of the selected executable, or "" when
 // unknown, in which case the staged files are compared instead.
 func (c component) activeVersion(hostDB []byte) string {
@@ -249,7 +253,7 @@ func (c component) prepare(id string) (release, error) {
 	}
 	version, err := compatible(c.name, db.Bytes(), host)
 	if err != nil {
-		return release{}, err
+		return release{}, ineligibleError{err}
 	}
 	for _, p := range c.fixed {
 		var b bytes.Buffer
@@ -261,7 +265,7 @@ func (c component) prepare(id string) (release, error) {
 			return release{}, err
 		}
 		if !bytes.Equal(h, b.Bytes()) {
-			return release{}, fmt.Errorf("%s differs from the booted image; reboot required", p)
+			return release{}, ineligibleError{fmt.Errorf("%s differs from the booted image; reboot required", p)}
 		}
 	}
 	tmp, err := os.MkdirTemp(c.cache(), ".candidate-")
