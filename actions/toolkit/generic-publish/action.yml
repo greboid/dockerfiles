@@ -28,16 +28,27 @@ inputs:
 outputs:
   version:
     description: The version the files were published as
+    value: ${{ steps.run.outputs.version }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-generic-publish:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -package=${{ inputs.package }}
-    - -version=${{ inputs.version }}
-    - -files=${{ inputs.files }}
-    - -owner=${{ inputs.owner }}
-    - -on-conflict=${{ inputs.on-conflict }}
-    - -audience=${{ inputs.audience }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_OWNER: ${{ inputs.owner }}
+        INPUT_ON_CONFLICT: ${{ inputs.on-conflict }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-generic-publish \
+          -package="$INPUT_PACKAGE" \
+          -version="$INPUT_VERSION" \
+          -files="$INPUT_FILES" \
+          -owner="$INPUT_OWNER" \
+          -on-conflict="$INPUT_ON_CONFLICT" \
+          -audience="$INPUT_AUDIENCE" \
+          -debug="$INPUT_DEBUG"

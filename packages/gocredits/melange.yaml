@@ -1,7 +1,7 @@
 package:
   name: gocredits
   version: 1.1.0
-  epoch: 15
+  epoch: 17
   description: Create a CREDITS file from the LICENSE and NOTICE files of Go module dependencies
   target-architecture:
     - x86_64
@@ -44,6 +44,8 @@ pipeline:
         patches/001-license-name-variants.patch
         patches/002-vendored-modules.patch
         patches/003-reuse-licenses-dir.patch
+        patches/004-goflags-build-tags.patch
+        patches/005-platform-flag.patch
   - uses: go/build
     with:
       packages: ./cmd/gocredits
@@ -59,7 +61,8 @@ pipeline:
         mv go-package-cache .go-package-cache
         modcache="$PWD/.go-package-cache"
       fi
-      GOMODCACHE="$modcache" GOTELEMETRY=off "${{targets.destdir}}/usr/bin/gocredits" . \
+      GOMODCACHE="$modcache" GOTELEMETRY=off "${{targets.destdir}}/usr/bin/gocredits" \
+        -platform "$(go env GOOS)/$(go env GOARCH)" . \
         > "${{targets.destdir}}/usr/share/licenses/${{package.name}}/CREDITS"
 
 test:

@@ -14,7 +14,7 @@ contents:
     - tzdata=2026f-r0
     - os-release=3.25.1-r0@packages
     - go=1.27.5-r7@packages
-    - action-go-lint=0.1.9-r0@packages
+    - action-go-lint=0.1.10-r0@packages
     - binutils=2.45.1-r1
     - gcc=15.2.0-r9
     - git=2.56.1-r0

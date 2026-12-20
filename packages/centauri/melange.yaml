@@ -1,7 +1,7 @@
 package:
   name: centauri
-  version: 2.12.2
-  epoch: 7
+  version: 2.13.0
+  epoch: 1
   description: TLS front proxy with automatic certificates via lego
   target-architecture:
     - x86_64
@@ -38,7 +38,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 886361b2235fd2a51e9e5cb007dd22c73f4e62b6
+      expected-commit: e90d3b30ec77ad8ffccf08c75f27eb6bee96111a
       repository: https://github.com/csmith/centauri
       tag: v${{package.version}}
   - uses: go/build

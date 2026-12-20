@@ -1,6 +1,6 @@
 # toolkit
 
-Actions for [Forgejo Runner](https://forgejo.org/docs/latest/user/actions/). Each action runs as a container, so no Node.js or other setup is needed on the runner. See each action's README for its inputs, outputs and an example.
+Actions for [Forgejo Runner](https://forgejo.org/docs/latest/user/actions/). Each action is a composite step running an `action-*` binary from the [`alpine-runner`](https://git.mouse-lake.ts.net/containers/alpine-runner) image, so jobs must run on the `alpine` label. See each action's README for its inputs, outputs and an example.
 
 ## Actions
 

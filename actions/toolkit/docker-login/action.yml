@@ -20,13 +20,19 @@ inputs:
     description: Enable debug logging
     default: 'false'
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-docker-login:latest
-  env:
-    PASSWORD: ${{ inputs.password }}
-    GHCR: ${{ inputs.ghcr }}
-  args:
-    - -registry=${{ inputs.registry }}
-    - -username=${{ inputs.username }}
-    - -audience=${{ inputs.audience }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        PASSWORD: ${{ inputs.password }}
+        GHCR: ${{ inputs.ghcr }}
+        INPUT_REGISTRY: ${{ inputs.registry }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-docker-login \
+          -registry="$INPUT_REGISTRY" \
+          -username="$INPUT_USERNAME" \
+          -audience="$INPUT_AUDIENCE" \
+          -debug="$INPUT_DEBUG"

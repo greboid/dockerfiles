@@ -1,6 +1,6 @@
 package:
   name: apko
-  version: 1.5.15
+  version: 1.5.22
   epoch: 0
   description: Builds OCI images from apk packages (source-built, org patch set)
   target-architecture:
@@ -36,7 +36,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 33c390cf04987c19356704d4ad77f07389f6d43b
+      expected-commit: a3b8b7ca6e7009ee97162e7e62705db19a0aed86
       repository: https://github.com/chainguard-dev/apko
       tag: v${{package.version}}
   - uses: patch

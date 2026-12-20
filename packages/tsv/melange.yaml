@@ -1,7 +1,7 @@
 package:
   name: tsv
-  version: 1.2.5
-  epoch: 7
+  version: 1.2.6
+  epoch: 0
   description: Tailscale VPN node bridging tailnet traffic to WireGuard
   target-architecture:
     - x86_64
@@ -38,7 +38,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 0efc065de0000c616d435fe8bb752b2ff3c7cf9e
+      expected-commit: 8de58b2eaf5058fa4ef3c108653cc0979c23b336
       repository: https://github.com/csmith/tsv
       tag: v${{package.version}}
   - uses: go/build

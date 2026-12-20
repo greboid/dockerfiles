@@ -1,7 +1,7 @@
 package:
   name: containerboot
-  version: 1.106.4
-  epoch: 12
+  version: 1.106.5
+  epoch: 0
   description: Tailscale container entrypoint
   target-architecture:
     - x86_64
@@ -35,7 +35,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 495fc46e0376ace00c2c941cafd9d43a7be01e73
+      expected-commit: 9427c4b5d01e9f0374794cfa58dd3afd987f617a
       repository: https://github.com/tailscale/tailscale
       tag: v${{package.version}}
   - uses: go/build
@@ -46,8 +46,6 @@ pipeline:
       ldflags: -X tailscale.com/version.longStamp=${{package.version}} -X tailscale.com/version.shortStamp=${{package.version}}
   - uses: license/install
   - uses: go/credits
-    with:
-      skip-missing: "true"
   - uses: secret-env/wrap
     with:
       name: containerboot

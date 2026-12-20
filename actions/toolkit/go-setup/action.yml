@@ -22,13 +22,24 @@ inputs:
 outputs:
   go-version:
     description: The resolved Go version
+    value: ${{ steps.run.outputs.go-version }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-go-setup:latest
-  args:
-    - -go-version=${{ inputs.go-version }}
-    - -go-version-file=${{ inputs.go-version-file }}
-    - -install-dir=${{ inputs.install-dir }}
-    - -cache=${{ inputs.cache }}
-    - -force=${{ inputs.force }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        INPUT_GO_VERSION: ${{ inputs.go-version }}
+        INPUT_GO_VERSION_FILE: ${{ inputs.go-version-file }}
+        INPUT_INSTALL_DIR: ${{ inputs.install-dir }}
+        INPUT_CACHE: ${{ inputs.cache }}
+        INPUT_FORCE: ${{ inputs.force }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-go-setup \
+          -go-version="$INPUT_GO_VERSION" \
+          -go-version-file="$INPUT_GO_VERSION_FILE" \
+          -install-dir="$INPUT_INSTALL_DIR" \
+          -cache="$INPUT_CACHE" \
+          -force="$INPUT_FORCE" \
+          -debug="$INPUT_DEBUG"

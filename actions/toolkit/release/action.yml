@@ -40,24 +40,41 @@ inputs:
 outputs:
   id:
     description: The release's numeric id
+    value: ${{ steps.run.outputs.id }}
   url:
     description: The release's HTML URL
+    value: ${{ steps.run.outputs.url }}
   assets:
     description: Number of assets uploaded
+    value: ${{ steps.run.outputs.assets }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-release:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -tag=${{ inputs.tag }}
-    - -name=${{ inputs.name }}
-    - -body=${{ inputs.body }}
-    - -commitish=${{ inputs.commitish }}
-    - -assets=${{ inputs.assets }}
-    - -replace=${{ inputs.replace }}
-    - -draft=${{ inputs.draft }}
-    - -prerelease=${{ inputs.prerelease }}
-    - -repository=${{ inputs.repository }}
-    - -audience=${{ inputs.audience }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_TAG: ${{ inputs.tag }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_BODY: ${{ inputs.body }}
+        INPUT_COMMITISH: ${{ inputs.commitish }}
+        INPUT_ASSETS: ${{ inputs.assets }}
+        INPUT_REPLACE: ${{ inputs.replace }}
+        INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-release \
+          -tag="$INPUT_TAG" \
+          -name="$INPUT_NAME" \
+          -body="$INPUT_BODY" \
+          -commitish="$INPUT_COMMITISH" \
+          -assets="$INPUT_ASSETS" \
+          -replace="$INPUT_REPLACE" \
+          -draft="$INPUT_DRAFT" \
+          -prerelease="$INPUT_PRERELEASE" \
+          -repository="$INPUT_REPOSITORY" \
+          -audience="$INPUT_AUDIENCE" \
+          -debug="$INPUT_DEBUG"

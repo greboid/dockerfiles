@@ -45,7 +45,7 @@ contents:
     - wipefs=2.42.4-r3
     - setpriv=2.42.4-r3
     - osimage-dbus=1.16.4-r8
-    - tailscale=1.106.4-r13@packages
+    - tailscale=1.106.5-r0@packages
 
 paths:
   - path: /boot

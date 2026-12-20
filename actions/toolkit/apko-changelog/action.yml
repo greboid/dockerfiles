@@ -16,13 +16,23 @@ inputs:
 outputs:
   changes:
     description: 'true when the lock files differ in package versions, empty otherwise'
+    value: ${{ steps.run.outputs.changes }}
   message:
     description: The changelog message (multi-line), ready to use as a commit message
+    value: ${{ steps.run.outputs.message }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-apko-changelog:latest
-  args:
-    - -new-lockfile=${{ inputs.new-lockfile }}
-    - -old-lockfile=${{ inputs.old-lockfile }}
-    - -version=${{ inputs.version }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        INPUT_NEW_LOCKFILE: ${{ inputs.new-lockfile }}
+        INPUT_OLD_LOCKFILE: ${{ inputs.old-lockfile }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-apko-changelog \
+          -new-lockfile="$INPUT_NEW_LOCKFILE" \
+          -old-lockfile="$INPUT_OLD_LOCKFILE" \
+          -version="$INPUT_VERSION" \
+          -debug="$INPUT_DEBUG"

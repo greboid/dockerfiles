@@ -1,0 +1,210 @@
+diff --git i/gocredits.go w/gocredits.go
+index 21157df..ec4a35b 100644
+--- i/gocredits.go
++++ w/gocredits.go
+@@ -9,6 +9,7 @@ import (
+ 	"net/http"
+ 	"os"
+ 	"path/filepath"
++	"slices"
+ 	"strings"
+ 	"text/template"
+ 	"unicode/utf8"
+@@ -44,6 +45,7 @@ func Run(argv []string, outStream, errStream io.Writer) error {
+ 		write       = fs.Bool("w", false, "write result to CREDITS file instead of stdout")
+ 		printJSON   = fs.Bool("json", false, "data to be printed in JSON format")
+ 		skipMissing = fs.Bool("skip-missing", false, "skip when gocredits can't find the license")
++		platform    = fs.String("platform", "", "credit only what is built for this `GOOS/GOARCH` (default every platform)")
+ 	)
+ 	if err := fs.Parse(argv); err != nil {
+ 		return err
+@@ -55,7 +57,7 @@ func Run(argv []string, outStream, errStream io.Writer) error {
+ 	if modPath == "" {
+ 		modPath = "."
+ 	}
+-	licenses, err := takeCredits(modPath, *skipMissing)
++	licenses, err := takeCredits(modPath, *skipMissing, *platform)
+ 	if err != nil {
+ 		return err
+ 	}
+@@ -120,7 +122,7 @@ func (ld *licenseDirs) set(l *licenseDir) {
+ 	ld.dirs[l.name] = dirs
+ }
+ 
+-func takeCredits(dir string, skipMissing bool) ([]*license, error) {
++func takeCredits(dir string, skipMissing bool, platform string) ([]*license, error) {
+ 	goroot, err := run("go", "env", "GOROOT")
+ 	if err != nil {
+ 		return nil, err
+@@ -160,7 +162,7 @@ func takeCredits(dir string, skipMissing bool) ([]*license, error) {
+ 		return nil, err
+ 	}
+ 
+-	ld, err := depsFromGoList(dir)
++	ld, err := depsFromGoList(dir, platform)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+@@ -172,8 +174,8 @@ func takeCredits(dir string, skipMissing bool) ([]*license, error) {
+ 		}
+ 		var found bool
+ 		dirs := ld.dirs[packageName]
+-		for i := len(dirs) - 1; i >= 0; i-- {
+-			dirInfo := dirs[i]
++		for _, dirInfo := range slices.Backward(dirs) {
++
+ 			dir := dirInfo.dir
+ 			if dir == "" {
+ 				dir = filepath.Join(gopkgmod, encodedPath+"@"+dirInfo.version)
+diff --git i/gocredits_test.go w/gocredits_test.go
+index 87ca61c..884514b 100644
+--- i/gocredits_test.go
++++ w/gocredits_test.go
+@@ -85,7 +85,7 @@ func TestTakeCredits(t *testing.T) {
+ 			if err := os.CopyFS(dir, os.DirFS(filepath.Join(testdataDir(t), tt.dir))); err != nil {
+ 				t.Fatal(err)
+ 			}
+-			licenses, err := takeCredits(dir, tt.skipMissing)
++			licenses, err := takeCredits(dir, tt.skipMissing, "")
+ 			if tt.wantErr != "" {
+ 				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+ 					t.Fatalf("got error %v, want error containing %q", err, tt.wantErr)
+diff --git i/golist.go w/golist.go
+index ee8d281..97c6550 100644
+--- i/golist.go
++++ w/golist.go
+@@ -115,8 +115,8 @@ type depsResolver struct {
+ // configs are propagated per package rather than checking whether a file
+ // matches any platform, so that imports never built together, such as a
+ // Linux-only import of a package reachable only on macOS, are not followed.
+-func depsFromGoList(dir string) (*licenseDirs, error) {
+-	configs, err := buildConfigs()
++func depsFromGoList(dir, platform string) (*licenseDirs, error) {
++	configs, err := buildConfigs(platform)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+@@ -349,7 +349,8 @@ func realPath(path string) string {
+ 	return filepath.Clean(path)
+ }
+ 
+-func buildConfigs() ([]buildConfig, error) {
++// An empty platform selects every one the go command supports.
++func buildConfigs(platform string) ([]buildConfig, error) {
+ 	out, err := run("go", "tool", "dist", "list", "-json")
+ 	if err != nil {
+ 		return nil, err
+@@ -363,18 +364,24 @@ func buildConfigs() ([]buildConfig, error) {
+ 	}
+ 	var configs []buildConfig
+ 	for _, d := range dists {
++		if platform != "" && platform != d.GOOS+"/"+d.GOARCH {
++			continue
++		}
+ 		configs = append(configs, buildConfig{GOOS: d.GOOS, GOARCH: d.GOARCH})
+ 		if d.CgoSupported {
+ 			configs = append(configs, buildConfig{GOOS: d.GOOS, GOARCH: d.GOARCH, cgo: true})
+ 		}
+ 	}
++	if len(configs) == 0 {
++		return nil, fmt.Errorf("unsupported platform %q", platform)
++	}
+ 	return configs, nil
+ }
+ 
+ // go list applies the tags in GOFLAGS by itself, but go/build does not.
+ func tagsFromGoFlags(goflags string) []string {
+ 	var tags []string
+-	for _, f := range strings.Fields(goflags) {
++	for f := range strings.FieldsSeq(goflags) {
+ 		f = strings.Trim(f, `'"`)
+ 		name, value, _ := strings.Cut(f, "=")
+ 		if name == "-tags" || name == "--tags" {
+diff --git i/platform_test.go w/platform_test.go
+new file mode 100644
+index 0000000..aac8770
+--- /dev/null
++++ w/platform_test.go
+@@ -0,0 +1,56 @@
++package gocredits
++
++import (
++	"os"
++	"path/filepath"
++	"reflect"
++	"testing"
++)
++
++func TestTakeCreditsPlatform(t *testing.T) {
++	dir := t.TempDir()
++	files := map[string]string{
++		"go.mod": "module example.com/m\n\ngo 1.21\n\nrequire (\n\texample.com/linux v1.0.0\n\texample.com/plan9 v1.0.0\n)\n\n" +
++			"replace (\n\texample.com/linux => ./deps/linux\n\texample.com/plan9 => ./deps/plan9\n)\n",
++		"main.go":            "package main\n\nfunc main() {}\n",
++		"sys_linux.go":       "package main\n\nimport _ \"example.com/linux\"\n",
++		"sys_plan9.go":       "package main\n\nimport _ \"example.com/plan9\"\n",
++		"deps/linux/go.mod":  "module example.com/linux\n",
++		"deps/linux/l.go":    "package linux\n",
++		"deps/linux/LICENSE": "linux license\n",
++		"deps/plan9/go.mod":  "module example.com/plan9\n",
++		"deps/plan9/p.go":    "package plan9\n",
++		"deps/plan9/LICENSE": "plan9 license\n",
++	}
++	for name, content := range files {
++		path := filepath.Join(dir, name)
++		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
++			t.Fatal(err)
++		}
++	}
++	t.Setenv("GOPROXY", "off")
++	t.Setenv("GOFLAGS", "")
++	for platform, want := range map[string][]string{
++		"":            {"example.com/linux", "example.com/plan9"},
++		"linux/amd64": {"example.com/linux"},
++		"plan9/amd64": {"example.com/plan9"},
++	} {
++		licenses, err := takeCredits(dir, false, platform)
++		if err != nil {
++			t.Fatal(err)
++		}
++		var got []string
++		for _, l := range licenses[1:] {
++			got = append(got, l.Name)
++		}
++		if !reflect.DeepEqual(got, want) {
++			t.Errorf("platform %q: got %v, want %v", platform, got, want)
++		}
++	}
++	if _, err := takeCredits(dir, false, "linux"); err == nil {
++		t.Error("expected an error for an unsupported platform")
++	}
++}
+diff --git i/tags_test.go w/tags_test.go
+index 036ce7a..0dfb3c4 100644
+--- i/tags_test.go
++++ w/tags_test.go
+@@ -56,7 +56,7 @@ func TestTakeCreditsTags(t *testing.T) {
+ 		"-tags=light": "example.com/light",
+ 	} {
+ 		t.Setenv("GOFLAGS", goflags)
+-		licenses, err := takeCredits(dir, false)
++		licenses, err := takeCredits(dir, false, "")
+ 		if err != nil {
+ 			t.Fatal(err)
+ 		}
+diff --git i/vendor_test.go w/vendor_test.go
+index c0a710b..976b999 100644
+--- i/vendor_test.go
++++ w/vendor_test.go
+@@ -26,7 +26,7 @@ func TestTakeCreditsVendored(t *testing.T) {
+ 	}
+ 	t.Setenv("GOFLAGS", "-mod=vendor")
+ 	t.Setenv("GOPROXY", "off")
+-	licenses, err := takeCredits(dir, false)
++	licenses, err := takeCredits(dir, false, "")
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}

@@ -1,6 +1,6 @@
 # go-setup
 
-Installs a Go toolchain and adds it to `PATH` for later steps. With no inputs, the version is read from `go.mod`.
+Installs a Go toolchain and adds it, and the directory `go install` writes to, to `PATH` for later steps. With no inputs, the version is read from `go.mod`.
 
 ## Inputs
 

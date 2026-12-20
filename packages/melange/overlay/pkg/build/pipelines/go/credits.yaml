@@ -10,6 +10,18 @@ inputs:
       Go module directory to credit, relative to the source root.
     default: .
 
+  tags:
+    description: |
+      Build tags to credit dependencies for. Defaults to the tags recorded in
+      the Go binaries already installed, when they all agree.
+    default: ''
+
+  platform:
+    description: |
+      GOOS/GOARCH to credit dependencies for, or "all" for every platform.
+      Defaults to the platform being built for.
+    default: ''
+
   skip-missing:
     description: |
       Skip, with a warning, dependency modules that ship no license file
@@ -35,8 +47,27 @@ pipeline:
       mkdir -p "${{targets.destdir}}/usr/share/licenses/${{package.name}}"
       skip=""
       [ "${{inputs.skip-missing}}" = "true" ] && skip="-skip-missing"
+      tags="${{inputs.tags}}"
+      if [ -z "$tags" ]; then
+        # One line per binary, empty for those built without tags.
+        tags=$(go version -m "${{targets.destdir}}" | awk '
+          /^[^\t]/ { if (n++) print t; t = "" }
+          /^\tbuild\t-tags=/ { sub(/^\tbuild\t-tags=/, ""); t = $0 }
+          END { if (n) print t }' | sort -u)
+        if [ "$(echo "$tags" | wc -l)" -gt 1 ]; then
+          echo "binaries are built with different tags, ignoring them; set the tags input" >&2
+          tags=""
+        fi
+      fi
+      if [ -n "$tags" ]; then
+        echo "crediting build tags: $tags"
+        export GOFLAGS="${GOFLAGS:+$GOFLAGS }-tags=$tags"
+      fi
+      platform="${{inputs.platform}}"
+      [ -n "$platform" ] || platform="$(go env GOOS)/$(go env GOARCH)"
+      [ "$platform" = "all" ] && platform=""
       rc=0
-      GOMODCACHE="$modcache" GOTELEMETRY=off gocredits $skip . \
+      GOMODCACHE="$modcache" GOTELEMETRY=off gocredits $skip -platform "$platform" . \
         > "${{targets.destdir}}/usr/share/licenses/${{package.name}}/CREDITS" || rc=$?
       [ -d "$hidden" ] && mv "$hidden" "$cache"
       exit $rc

@@ -31,17 +31,29 @@ inputs:
 outputs:
   repository:
     description: The registry URL
+    value: ${{ steps.run.outputs.repository }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-apk-publish:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -files=${{ inputs.files }}
-    - -repository=${{ inputs.repository }}
-    - -recipe=${{ inputs.recipe }}
-    - -publish=${{ inputs.publish }}
-    - -link=${{ inputs.link }}
-    - -audience=${{ inputs.audience }}
-    - -keep=${{ inputs.keep }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_RECIPE: ${{ inputs.recipe }}
+        INPUT_PUBLISH: ${{ inputs.publish }}
+        INPUT_LINK: ${{ inputs.link }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_KEEP: ${{ inputs.keep }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-apk-publish \
+          -files="$INPUT_FILES" \
+          -repository="$INPUT_REPOSITORY" \
+          -recipe="$INPUT_RECIPE" \
+          -publish="$INPUT_PUBLISH" \
+          -link="$INPUT_LINK" \
+          -audience="$INPUT_AUDIENCE" \
+          -keep="$INPUT_KEEP" \
+          -debug="$INPUT_DEBUG"

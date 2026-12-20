@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -172,6 +173,12 @@ func Run(c *gha.Context, log *slog.Logger, in Inputs) error {
 }
 
 func export(c *gha.Context, binDir, goroot, version string, log *slog.Logger) error {
+	// Added first: the runner puts later entries ahead on PATH.
+	if dir := installDir(filepath.Join(binDir, "go"), goroot); dir != "" {
+		if err := c.AddPath(dir); err != nil {
+			return err
+		}
+	}
 	if err := c.AddPath(binDir); err != nil {
 		return err
 	}
@@ -183,6 +190,25 @@ func export(c *gha.Context, binDir, goroot, version string, log *slog.Logger) er
 	}
 	log.Info(fmt.Sprintf("Go %s ready at %s", version, goroot))
 	return nil
+}
+
+// installDir returns the directory `go install` writes to, or "" when
+// the toolchain cannot tell (no GOPATH and no home directory).
+func installDir(goBin, goroot string) string {
+	cmd := exec.Command(goBin, "env", "GOBIN", "GOPATH")
+	cmd.Env = append(os.Environ(), "GOROOT="+goroot)
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	gobin, gopath, _ := strings.Cut(strings.TrimSuffix(string(out), "\n"), "\n")
+	if gobin != "" {
+		return gobin
+	}
+	if first := filepath.SplitList(gopath); len(first) > 0 && first[0] != "" {
+		return filepath.Join(first[0], "bin")
+	}
+	return ""
 }
 
 // resolveGo picks the release matching pattern and the linux archive

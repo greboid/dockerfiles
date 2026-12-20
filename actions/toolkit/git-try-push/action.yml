@@ -43,21 +43,37 @@ inputs:
 outputs:
   head:
     description: The SHA that was pushed (HEAD after any rebase)
+    value: ${{ steps.run.outputs.head }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-git-try-push:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -branch=${{ inputs.branch }}
-    - -tags=${{ inputs.tags }}
-    - -remote=${{ inputs.remote }}
-    - -retries=${{ inputs.retries }}
-    - -initial-wait=${{ inputs.initial_wait }}
-    - -wait-factor=${{ inputs.wait_factor }}
-    - -wait-max=${{ inputs.wait_max }}
-    - -rebase=${{ inputs.rebase }}
-    - -push-flags=${{ inputs.push_flags }}
-    - -audience=${{ inputs.audience }}
-    - -username=${{ inputs.username }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_TAGS: ${{ inputs.tags }}
+        INPUT_REMOTE: ${{ inputs.remote }}
+        INPUT_RETRIES: ${{ inputs.retries }}
+        INPUT_INITIAL_WAIT: ${{ inputs.initial_wait }}
+        INPUT_WAIT_FACTOR: ${{ inputs.wait_factor }}
+        INPUT_WAIT_MAX: ${{ inputs.wait_max }}
+        INPUT_REBASE: ${{ inputs.rebase }}
+        INPUT_PUSH_FLAGS: ${{ inputs.push_flags }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-git-try-push \
+          -branch="$INPUT_BRANCH" \
+          -tags="$INPUT_TAGS" \
+          -remote="$INPUT_REMOTE" \
+          -retries="$INPUT_RETRIES" \
+          -initial-wait="$INPUT_INITIAL_WAIT" \
+          -wait-factor="$INPUT_WAIT_FACTOR" \
+          -wait-max="$INPUT_WAIT_MAX" \
+          -rebase="$INPUT_REBASE" \
+          -push-flags="$INPUT_PUSH_FLAGS" \
+          -audience="$INPUT_AUDIENCE" \
+          -username="$INPUT_USERNAME" \
+          -debug="$INPUT_DEBUG"

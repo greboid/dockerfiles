@@ -80,14 +80,9 @@ func Prepare(ctx context.Context, log *slog.Logger) (*Toolchain, error) {
 		}
 	}
 
-	// Pin the storage driver, overriding whatever the distro shipped.
-	// The default path is the standard one; exporting
-	// CONTAINERS_STORAGE_CONF keeps child buildah invocations on the
-	// same file.
-	conf := os.Getenv("CONTAINERS_STORAGE_CONF")
-	if conf == "" {
-		conf = "/etc/containers/storage.conf"
-	}
+	// Pin the storage driver in a config of our own: the runner's
+	// storage.conf is shared with later steps.
+	conf := filepath.Join(os.TempDir(), "action-buildah", "storage.conf")
 	if err := os.MkdirAll(filepath.Dir(conf), 0o755); err != nil {
 		return nil, err
 	}

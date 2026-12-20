@@ -1,5 +1,5 @@
 name: docker-push
-description: Replacement for docker/build-push-action (no Node.js); OCI builds with buildah in the action container — one platform by default, a multi-platform manifest list via the platforms input — pushed straight to the registry, with image tags derived from the workflow ref when not given explicitly
+description: Replacement for docker/build-push-action (no Node.js); OCI builds with buildah — one platform by default, a multi-platform manifest list via the platforms input — pushed straight to the registry, with image tags derived from the workflow ref when not given explicitly
 inputs:
   tags:
     description: Full image references to tag and push, separated by commas or whitespace; when empty, derived from the workflow ref (master/main -> dev, semver tag -> latest/M.m.p/M.m/M) as <registry>/<owner>/<repo>:<version> on the registries below
@@ -61,33 +61,56 @@ inputs:
 outputs:
   imageid:
     description: ID of the built image
+    value: ${{ steps.run.outputs.imageid }}
   digest:
     description: Digest of the pushed manifest (of the manifest list for multi-platform pushes)
+    value: ${{ steps.run.outputs.digest }}
   version:
     description: The pushed semver for tag refs, the commit SHA on master/main, "unknown" otherwise
+    value: ${{ steps.run.outputs.version }}
   tags:
     description: The image references pushed, comma separated
+    value: ${{ steps.run.outputs.tags }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-docker-push:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-    PASSWORD: ${{ inputs.password }}
-    GHCR_TOKEN: ${{ inputs.ghcr-token }}
-  args:
-    - -tags=${{ inputs.tags }}
-    - -registries=${{ inputs.registries }}
-    - -repository=${{ inputs.repository }}
-    - -context=${{ inputs.context }}
-    - -file=${{ inputs.file }}
-    - -target=${{ inputs.target }}
-    - -platforms=${{ inputs.platforms }}
-    - -build-args=${{ inputs.build-args }}
-    - -push=${{ inputs.push }}
-    - -no-cache=${{ inputs.no-cache }}
-    - -registry=${{ inputs.registry }}
-    - -username=${{ inputs.username }}
-    - -ghcr=${{ inputs.ghcr }}
-    - -ghcr-repository=${{ inputs.ghcr-repository }}
-    - -ghcr-username=${{ inputs.ghcr-username }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        PASSWORD: ${{ inputs.password }}
+        GHCR_TOKEN: ${{ inputs.ghcr-token }}
+        INPUT_TAGS: ${{ inputs.tags }}
+        INPUT_REGISTRIES: ${{ inputs.registries }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_CONTEXT: ${{ inputs.context }}
+        INPUT_FILE: ${{ inputs.file }}
+        INPUT_TARGET: ${{ inputs.target }}
+        INPUT_PLATFORMS: ${{ inputs.platforms }}
+        INPUT_BUILD_ARGS: ${{ inputs.build-args }}
+        INPUT_PUSH: ${{ inputs.push }}
+        INPUT_NO_CACHE: ${{ inputs.no-cache }}
+        INPUT_REGISTRY: ${{ inputs.registry }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_GHCR: ${{ inputs.ghcr }}
+        INPUT_GHCR_REPOSITORY: ${{ inputs.ghcr-repository }}
+        INPUT_GHCR_USERNAME: ${{ inputs.ghcr-username }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-docker-push \
+          -tags="$INPUT_TAGS" \
+          -registries="$INPUT_REGISTRIES" \
+          -repository="$INPUT_REPOSITORY" \
+          -context="$INPUT_CONTEXT" \
+          -file="$INPUT_FILE" \
+          -target="$INPUT_TARGET" \
+          -platforms="$INPUT_PLATFORMS" \
+          -build-args="$INPUT_BUILD_ARGS" \
+          -push="$INPUT_PUSH" \
+          -no-cache="$INPUT_NO_CACHE" \
+          -registry="$INPUT_REGISTRY" \
+          -username="$INPUT_USERNAME" \
+          -ghcr="$INPUT_GHCR" \
+          -ghcr-repository="$INPUT_GHCR_REPOSITORY" \
+          -ghcr-username="$INPUT_GHCR_USERNAME" \
+          -debug="$INPUT_DEBUG"

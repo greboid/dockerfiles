@@ -1,5 +1,5 @@
 name: go-vet
-description: go vet step; runs go vet over the workspace module's packages (./... by default) in a Go toolchain container
+description: go vet step; runs go vet over the workspace module's packages (./... by default) with the Go toolchain on PATH
 inputs:
   packages:
     description: Space-separated package patterns to vet
@@ -8,8 +8,14 @@ inputs:
     description: Enable debug logging
     default: 'false'
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-go-vet:latest
-  args:
-    - -packages=${{ inputs.packages }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        INPUT_PACKAGES: ${{ inputs.packages }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        export GOFLAGS="${GOFLAGS:--buildvcs=false}"
+        action-go-vet \
+          -packages="$INPUT_PACKAGES" \
+          -debug="$INPUT_DEBUG"

@@ -34,20 +34,34 @@ inputs:
 outputs:
   changes-detected:
     description: '''true'' when a commit was created, ''false'' when there was nothing to commit'
+    value: ${{ steps.run.outputs.changes-detected }}
   commit:
     description: The SHA of the created commit (or of HEAD when nothing changed)
+    value: ${{ steps.run.outputs.commit }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-git-commit:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -message=${{ inputs.message }}
-    - -files=${{ inputs.files }}
-    - -name=${{ inputs.name }}
-    - -email=${{ inputs.email }}
-    - -push=${{ inputs.push }}
-    - -branch=${{ inputs.branch }}
-    - -audience=${{ inputs.audience }}
-    - -username=${{ inputs.username }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_MESSAGE: ${{ inputs.message }}
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_EMAIL: ${{ inputs.email }}
+        INPUT_PUSH: ${{ inputs.push }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-git-commit \
+          -message="$INPUT_MESSAGE" \
+          -files="$INPUT_FILES" \
+          -name="$INPUT_NAME" \
+          -email="$INPUT_EMAIL" \
+          -push="$INPUT_PUSH" \
+          -branch="$INPUT_BRANCH" \
+          -audience="$INPUT_AUDIENCE" \
+          -username="$INPUT_USERNAME" \
+          -debug="$INPUT_DEBUG"

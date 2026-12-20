@@ -25,17 +25,28 @@ inputs:
 outputs:
   version:
     description: The latest matching version, empty when the registry has none
+    value: ${{ steps.run.outputs.version }}
   next:
     description: The version a new release should use — the latest with its patch component incremented, or the prefix (plus 0) when nothing matched
+    value: ${{ steps.run.outputs.next }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-package-latest:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -server-url=${{ inputs.server-url }}
-    - -owner=${{ inputs.owner }}
-    - -type=${{ inputs.type }}
-    - -package=${{ inputs.package }}
-    - -prefix=${{ inputs.prefix }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_SERVER_URL: ${{ inputs.server-url }}
+        INPUT_OWNER: ${{ inputs.owner }}
+        INPUT_TYPE: ${{ inputs.type }}
+        INPUT_PACKAGE: ${{ inputs.package }}
+        INPUT_PREFIX: ${{ inputs.prefix }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-package-latest \
+          -server-url="$INPUT_SERVER_URL" \
+          -owner="$INPUT_OWNER" \
+          -type="$INPUT_TYPE" \
+          -package="$INPUT_PACKAGE" \
+          -prefix="$INPUT_PREFIX" \
+          -debug="$INPUT_DEBUG"

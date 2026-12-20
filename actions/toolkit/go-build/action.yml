@@ -1,8 +1,8 @@
 name: go-build
-description: go build step; compiles the workspace module, or the one in path (one package by default, or the given package patterns) into a static binary with -tags netgo,osusergo -a -trimpath, in a Go toolchain container, with optional CGO, ldflags and output name
+description: go build step; compiles the workspace module, or the one in path (one package by default, or the given package patterns) into a static binary with -tags netgo,osusergo -a -trimpath with the Go toolchain on PATH, with optional CGO, ldflags and output name
 inputs:
   cgo:
-    description: Enable cgo (sets CGO_ENABLED=1); requires a C compiler in the action image
+    description: Enable cgo (sets CGO_ENABLED=1); requires a C compiler on the runner
     default: '0'
   ldflags:
     description: Flags passed to -ldflags verbatim
@@ -22,13 +22,25 @@ inputs:
 outputs:
   binary:
     description: Absolute path of the built binary
+    value: ${{ steps.run.outputs.binary }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-go-build:latest
-  args:
-    - -cgo=${{ inputs.cgo }}
-    - -ldflags=${{ inputs.ldflags }}
-    - -packages=${{ inputs.packages }}
-    - -output=${{ inputs.output }}
-    - -path=${{ inputs.path }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        INPUT_CGO: ${{ inputs.cgo }}
+        INPUT_LDFLAGS: ${{ inputs.ldflags }}
+        INPUT_PACKAGES: ${{ inputs.packages }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        export GOFLAGS="${GOFLAGS:--buildvcs=false}"
+        action-go-build \
+          -cgo="$INPUT_CGO" \
+          -ldflags="$INPUT_LDFLAGS" \
+          -packages="$INPUT_PACKAGES" \
+          -output="$INPUT_OUTPUT" \
+          -path="$INPUT_PATH" \
+          -debug="$INPUT_DEBUG"

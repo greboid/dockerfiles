@@ -1,0 +1,148 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+enable-openid-connect: true
+
+jobs:
+  go:
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - id: checkout
+        uses: ./git-checkout
+        with:
+          path: nested
+      - run: |
+          test "$(git -C nested rev-parse HEAD)" = "${{ steps.checkout.outputs.commit }}"
+          rm -rf nested
+          printf 'module example.com/smoke\n\ngo 1.26.0\n' > go.mod
+          printf 'package main\n\nfunc main() { println("ok") }\n' > main.go
+          printf 'package main\n\nimport "testing"\n\nfunc TestMain1(t *testing.T) {}\n' > main_test.go
+      - uses: ./go-lint
+      - uses: ./go-vet
+      - uses: ./go-test
+        with:
+          flags: -race
+      - id: build
+        uses: ./go-build
+        with:
+          output: bin/smoke
+      - run: |
+          "${{ steps.build.outputs.binary }}"
+          go version "${{ steps.build.outputs.binary }}" | grep -F "$(go env GOVERSION)"
+      - id: setup
+        uses: ./go-setup
+        with:
+          go-version: 1.26.x
+      - run: |
+          go version | grep -F "go${{ steps.setup.outputs.go-version }} "
+          rm -rf bin
+          go install .
+          smoke
+      - id: rebuild
+        uses: ./go-build
+        with:
+          output: bin/smoke
+      - run: go version "${{ steps.rebuild.outputs.binary }}" | grep -F "go${{ steps.setup.outputs.go-version }}"
+
+  node:
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - id: node
+        uses: ./node-setup
+        with:
+          node-version: '24'
+      - run: |
+          node --version | grep -F "${{ steps.node.outputs.node-version }}"
+          pnpm --version
+
+  docker:
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - run: |
+          mkdir image
+          printf 'FROM git.mouse-lake.ts.net/containers/alpine:latest\nCOPY hello /hello\n' > image/Containerfile
+          echo hello > image/hello
+          sha256sum "$CONTAINERS_STORAGE_CONF" > storage.sum
+      - uses: ./docker-login
+      - id: build
+        uses: ./docker-build
+        with:
+          context: image
+          tags: toolkit-smoke:test
+      - id: push
+        uses: ./docker-push
+        with:
+          context: image
+          push: false
+          tags: smoke
+      - run: |
+          sha256sum -c storage.sum
+          curl -fsS --unix-socket /var/run/docker.sock -X DELETE http://localhost/images/toolkit-smoke:test
+          test -n "${{ steps.build.outputs.imageid }}"
+          test -n "${{ steps.push.outputs.imageid }}"
+
+  misc:
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - id: token
+        uses: ./oidc-token
+        with:
+          audience: toolkit-test
+      - id: latest
+        uses: ./package-latest
+        with:
+          owner: containers
+          type: container
+          package: alpine-runner
+      - run: |
+          test -n "${{ steps.token.outputs.token }}"
+          test -n "${{ steps.latest.outputs.version }}"
+          echo '{"contents":{"packages":[{"name":"a","version":"1-r0","architecture":"x86_64"}]}}' > old.lock.json
+          echo '{"contents":{"packages":[{"name":"a","version":"2-r0","architecture":"x86_64"}]}}' > base.lock.json
+      - id: changelog
+        uses: ./apko-changelog
+        with:
+          version: '1'
+      - env:
+          MESSAGE: ${{ steps.changelog.outputs.message }}
+        run: |
+          test "${{ steps.changelog.outputs.changes }}" = true
+          echo "$MESSAGE" | grep -F "a: 1-r0 => 2-r0"
+          echo '$(false) "quoted"' > file.txt
+      - id: commit
+        uses: ./git-commit
+        with:
+          message: 'Test $(false) "quoted"'
+          files: file.txt
+          push: false
+      - run: |
+          test "${{ steps.commit.outputs.changes-detected }}" = true
+          test "$(git log -1 --format=%s)" = 'Test $(false) "quoted"'
+
+  # These publish, so only check that they start and reject missing input
+  publish:
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - id: apk
+        continue-on-error: true
+        uses: ./apk-publish
+        with:
+          publish: false
+          files: missing/*.apk
+      - id: generic
+        continue-on-error: true
+        uses: ./generic-publish
+        with:
+          package: ''
+          version: ''
+          files: ''
+      - run: for a in apk-publish generic-publish release git-try-push; do command -v "action-$a"; done

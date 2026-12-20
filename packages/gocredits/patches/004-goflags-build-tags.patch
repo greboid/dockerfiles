@@ -1,0 +1,129 @@
+diff --git i/golist.go w/golist.go
+index 59c1183..ee8d281 100644
+--- i/golist.go
++++ w/golist.go
+@@ -104,6 +104,7 @@ type goFile struct {
+ type depsResolver struct {
+ 	dir        string
+ 	configs    []buildConfig
++	tags       []string
+ 	pkgs       map[string]*goListPackage
+ 	files      map[string][]*goFile
+ 	matchCache map[string]configSet
+@@ -119,9 +120,14 @@ func depsFromGoList(dir string) (*licenseDirs, error) {
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	goflags, err := runInDir(dir, "go", "env", "GOFLAGS")
++	if err != nil {
++		return nil, err
++	}
+ 	r := &depsResolver{
+ 		dir:        dir,
+ 		configs:    configs,
++		tags:       tagsFromGoFlags(goflags),
+ 		pkgs:       map[string]*goListPackage{},
+ 		files:      map[string][]*goFile{},
+ 		matchCache: map[string]configSet{},
+@@ -365,6 +371,20 @@ func buildConfigs() ([]buildConfig, error) {
+ 	return configs, nil
+ }
+ 
++// go list applies the tags in GOFLAGS by itself, but go/build does not.
++func tagsFromGoFlags(goflags string) []string {
++	var tags []string
++	for _, f := range strings.Fields(goflags) {
++		f = strings.Trim(f, `'"`)
++		name, value, _ := strings.Cut(f, "=")
++		if name == "-tags" || name == "--tags" {
++			// As in the go command, the last -tags wins.
++			tags = strings.FieldsFunc(value, func(c rune) bool { return c == ',' })
++		}
++	}
++	return tags
++}
++
+ func (r *depsResolver) list(patterns []string) ([]*goListPackage, error) {
+ 	args := append([]string{"list", "-deps", "-e", "-json"}, patterns...)
+ 	out, err := runInDir(r.dir, "go", args...)
+@@ -454,6 +474,7 @@ func (r *depsResolver) matchConfigs(dir, name string, src []byte, isCgo bool) co
+ 		ctxt.GOOS = c.GOOS
+ 		ctxt.GOARCH = c.GOARCH
+ 		ctxt.CgoEnabled = c.cgo
++		ctxt.BuildTags = r.tags
+ 		// MatchFile reads the file header on every call, so serve it from
+ 		// memory instead of opening the file for each config.
+ 		ctxt.OpenFile = func(string) (io.ReadCloser, error) {
+diff --git i/tags_test.go w/tags_test.go
+new file mode 100644
+index 0000000..036ce7a
+--- /dev/null
++++ w/tags_test.go
+@@ -0,0 +1,67 @@
++package gocredits
++
++import (
++	"os"
++	"path/filepath"
++	"reflect"
++	"testing"
++)
++
++func TestTagsFromGoFlags(t *testing.T) {
++	tests := []struct {
++		goflags string
++		want    []string
++	}{
++		{"", nil},
++		{"-mod=mod", nil},
++		{"-tags=a", []string{"a"}},
++		{"-mod=mod --tags=a,b -trimpath", []string{"a", "b"}},
++		{"'-tags=a,b'", []string{"a", "b"}},
++		{"-tags=a -tags=b", []string{"b"}},
++	}
++	for _, tt := range tests {
++		if got := tagsFromGoFlags(tt.goflags); !reflect.DeepEqual(got, tt.want) {
++			t.Errorf("tagsFromGoFlags(%q) = %v, want %v", tt.goflags, got, tt.want)
++		}
++	}
++}
++
++func TestTakeCreditsTags(t *testing.T) {
++	dir := t.TempDir()
++	files := map[string]string{
++		"go.mod": "module example.com/m\n\ngo 1.21\n\nrequire (\n\texample.com/all v1.0.0\n\texample.com/light v1.0.0\n)\n\n" +
++			"replace (\n\texample.com/all => ./all\n\texample.com/light => ./light\n)\n",
++		"main.go":       "package main\n\nfunc main() {}\n",
++		"default.go":    "//go:build !light\n\npackage main\n\nimport _ \"example.com/all\"\n",
++		"light.go":      "//go:build light\n\npackage main\n\nimport _ \"example.com/light\"\n",
++		"all/go.mod":    "module example.com/all\n",
++		"all/all.go":    "package all\n",
++		"all/LICENSE":   "all license\n",
++		"light/go.mod":  "module example.com/light\n",
++		"light/l.go":    "package light\n",
++		"light/LICENSE": "light license\n",
++	}
++	for name, content := range files {
++		path := filepath.Join(dir, name)
++		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
++			t.Fatal(err)
++		}
++		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
++			t.Fatal(err)
++		}
++	}
++	t.Setenv("GOPROXY", "off")
++	for goflags, want := range map[string]string{
++		"":            "example.com/all",
++		"-tags=light": "example.com/light",
++	} {
++		t.Setenv("GOFLAGS", goflags)
++		licenses, err := takeCredits(dir, false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if len(licenses) != 2 || licenses[1].Name != want {
++			t.Errorf("GOFLAGS=%q: unexpected credits: %+v", goflags, licenses[1:])
++		}
++	}
++}

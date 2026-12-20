@@ -34,18 +34,31 @@ inputs:
 outputs:
   node-version:
     description: The resolved Node.js version
+    value: ${{ steps.run.outputs.node-version }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-node-setup:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -node-version=${{ inputs.node-version }}
-    - -node-version-file=${{ inputs.node-version-file }}
-    - -working-dir=${{ inputs.working-dir }}
-    - -install-dir=${{ inputs.install-dir }}
-    - -force=${{ inputs.force }}
-    - -cache=${{ inputs.cache }}
-    - -package-manager=${{ inputs.package-manager }}
-    - -registry-url=${{ inputs.registry-url }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_NODE_VERSION: ${{ inputs.node-version }}
+        INPUT_NODE_VERSION_FILE: ${{ inputs.node-version-file }}
+        INPUT_WORKING_DIR: ${{ inputs.working-dir }}
+        INPUT_INSTALL_DIR: ${{ inputs.install-dir }}
+        INPUT_FORCE: ${{ inputs.force }}
+        INPUT_CACHE: ${{ inputs.cache }}
+        INPUT_PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        INPUT_REGISTRY_URL: ${{ inputs.registry-url }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-node-setup \
+          -node-version="$INPUT_NODE_VERSION" \
+          -node-version-file="$INPUT_NODE_VERSION_FILE" \
+          -working-dir="$INPUT_WORKING_DIR" \
+          -install-dir="$INPUT_INSTALL_DIR" \
+          -force="$INPUT_FORCE" \
+          -cache="$INPUT_CACHE" \
+          -package-manager="$INPUT_PACKAGE_MANAGER" \
+          -registry-url="$INPUT_REGISTRY_URL" \
+          -debug="$INPUT_DEBUG"

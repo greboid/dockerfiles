@@ -28,18 +28,30 @@ inputs:
 outputs:
   ref:
     description: The ref that was checked out
+    value: ${{ steps.run.outputs.ref }}
   commit:
     description: The commit SHA that was checked out
+    value: ${{ steps.run.outputs.commit }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-git-checkout:latest
-  env:
-    TOKEN: ${{ inputs.token }}
-  args:
-    - -repository=${{ inputs.repository }}
-    - -ref=${{ inputs.ref }}
-    - -username=${{ inputs.username }}
-    - -path=${{ inputs.path }}
-    - -fetch-depth=${{ inputs.fetch-depth }}
-    - -submodules=${{ inputs.submodules }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        TOKEN: ${{ inputs.token }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_REF: ${{ inputs.ref }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FETCH_DEPTH: ${{ inputs.fetch-depth }}
+        INPUT_SUBMODULES: ${{ inputs.submodules }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-git-checkout \
+          -repository="$INPUT_REPOSITORY" \
+          -ref="$INPUT_REF" \
+          -username="$INPUT_USERNAME" \
+          -path="$INPUT_PATH" \
+          -fetch-depth="$INPUT_FETCH_DEPTH" \
+          -submodules="$INPUT_SUBMODULES" \
+          -debug="$INPUT_DEBUG"

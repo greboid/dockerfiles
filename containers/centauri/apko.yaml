@@ -13,7 +13,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - centauri=2.12.2-r7
+    - centauri=2.13.0-r1
     - secret-env=0.2.0-r13
     - healthprobe=0.1.0-r4
 

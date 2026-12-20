@@ -16,7 +16,7 @@ contents:
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
     - buildah=1.46.1-r17@packages
-    - action-docker-push=0.1.9-r0
+    - action-docker-push=0.1.10-r0
 
 accounts:
   run-as: 0

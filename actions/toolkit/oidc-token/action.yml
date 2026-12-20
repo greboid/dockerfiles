@@ -10,9 +10,16 @@ inputs:
 outputs:
   token:
     description: The ID token; send it as a Bearer token
+    value: ${{ steps.run.outputs.token }}
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-oidc-token:latest
-  args:
-    - -audience=${{ inputs.audience }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - id: run
+      shell: sh
+      env:
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        action-oidc-token \
+          -audience="$INPUT_AUDIENCE" \
+          -debug="$INPUT_DEBUG"

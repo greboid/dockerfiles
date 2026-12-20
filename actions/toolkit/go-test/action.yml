@@ -1,5 +1,5 @@
 name: go-test
-description: go test step; runs go test over the workspace module's packages (./... by default) in a Go toolchain container, with optional extra flags such as -race
+description: go test step; runs go test over the workspace module's packages (./... by default) with the Go toolchain on PATH, with optional extra flags such as -race
 inputs:
   packages:
     description: Space-separated package patterns to test
@@ -11,9 +11,16 @@ inputs:
     description: Enable debug logging
     default: 'false'
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-go-test:latest
-  args:
-    - -packages=${{ inputs.packages }}
-    - -flags=${{ inputs.flags }}
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        INPUT_PACKAGES: ${{ inputs.packages }}
+        INPUT_FLAGS: ${{ inputs.flags }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        export GOFLAGS="${GOFLAGS:--buildvcs=false}"
+        action-go-test \
+          -packages="$INPUT_PACKAGES" \
+          -flags="$INPUT_FLAGS" \
+          -debug="$INPUT_DEBUG"

@@ -14,7 +14,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - action-git-checkout=0.1.9-r0
+    - action-git-checkout=0.1.10-r0
 
 accounts:
   run-as: 0

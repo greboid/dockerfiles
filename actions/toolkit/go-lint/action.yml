@@ -5,7 +5,12 @@ inputs:
     description: Enable debug logging
     default: 'false'
 runs:
-  using: docker
-  image: docker://git.mouse-lake.ts.net/containers/actions-go-lint:latest
-  args:
-    - -debug=${{ inputs.debug }}
+  using: composite
+  steps:
+    - shell: sh
+      env:
+        INPUT_DEBUG: ${{ inputs.debug }}
+      run: |
+        export GOFLAGS="${GOFLAGS:--buildvcs=false}"
+        action-go-lint \
+          -debug="$INPUT_DEBUG"
