@@ -5,6 +5,7 @@ package:
   description: Forgejo Actions runner
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"

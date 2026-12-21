@@ -1,5 +1,6 @@
 archs:
   - x86_64
+  - aarch64
 
 contents:
   keyring:

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
@@ -81,7 +82,7 @@ func (a app) run(ctx context.Context, args []string) int {
 	var o options
 	fs.StringVar(&o.config, "config", "melange.yaml", "melange recipe")
 	fs.StringVar(&o.outDir, "out-dir", "dist", "directory the packages are written to")
-	fs.StringVar(&o.arch, "arch", "x86_64", "architecture to build for")
+	fs.StringVar(&o.arch, "arch", hostArch(runtime.GOARCH), "architecture to build for")
 	fs.StringVar(&o.namespace, "namespace", "packages", "namespace recorded in the packages' SBOMs")
 	fs.StringVar(&o.orgKey, "key", a.getenv("ORG_KEY"), "extra keyring file passed to melange (default $ORG_KEY)")
 	fs.StringVar(&o.metricsURL, "metrics-url", "", "VictoriaMetrics server to send the build's time and memory use to")
@@ -112,6 +113,17 @@ func (a app) run(ctx context.Context, args []string) int {
 		return 1
 	}
 	return code
+}
+
+// hostArch returns the apk name of a Go architecture.
+func hostArch(goarch string) string {
+	switch goarch {
+	case "amd64":
+		return "x86_64"
+	case "arm64":
+		return "aarch64"
+	}
+	return goarch
 }
 
 // repoURL is the repository a workflow runs for, or empty outside one.

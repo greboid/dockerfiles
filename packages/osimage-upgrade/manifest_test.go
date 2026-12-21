@@ -15,7 +15,7 @@ func TestParseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"usr/share/osimage-upgrade/live/tool.json", "usr/bin/tool", "usr/lib/systemd/system/tool.service"}
+	want := []string{"usr/bin/tool"}
 	if !slices.Equal(c.fixed, want) || c.payload != "usr/libexec/tool/tool" || !slices.Equal(c.units, []string{"tool.service"}) {
 		t.Fatalf("parsed %+v", c)
 	}
@@ -36,8 +36,8 @@ func TestParseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(sock.fixed, "usr/lib/systemd/system/tool.socket") {
-		t.Fatalf("socket unit not fixed: %v", sock.fixed)
+	if !slices.Contains(sock.metaPaths(), "usr/lib/systemd/system/tool.socket") {
+		t.Fatalf("socket unit not kept with the release: %v", sock.metaPaths())
 	}
 	for _, bad := range []string{
 		`{"payload":"usr/libexec/tool/tool","units":["tool.timer"]}`,
@@ -50,6 +50,8 @@ func TestParseManifest(t *testing.T) {
 		`{"payload":"etc/tool"}`,
 		`{"payload":"usr/libexec/tool/tool","configs":["etc/tool/tool"]}`,
 		`{"payload":"usr/libexec/tool/tool","fixed":["../x"]}`,
+		`{"payload":"usr/libexec/tool/tool","levels":["../x"]}`,
+		`{"payload":"usr/libexec/tool/tool","deferred":["/x"]}`,
 		`{"payload":"usr/libexec/tool/tool","units":["../tool.service"]}`,
 		`{"payload":"usr/libexec/tool/tool","probe":"tool probe"}`,
 		`{"payload":"usr/libexec/tool/tool","probe":" "}`,

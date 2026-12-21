@@ -5,6 +5,7 @@ package:
   description: Docker OCI runtime wrapper decrypting SOPS documents into per-container tmpfs secrets
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"

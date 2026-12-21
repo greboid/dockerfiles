@@ -5,6 +5,7 @@ package:
   description: Read secret files into an environment and directly exec an application
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"

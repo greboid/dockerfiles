@@ -29,3 +29,23 @@ in `containers/alpine-runner`.
 Then run `bootstrap.yml` by hand. It builds every unarchived recipe the
 registry lacks, stops before the runner's 3 hour job limit and publishes what
 it built. Run it again until nothing is listed as failed or out of time.
+
+This is the x86_64 path, and it goes all the way: `bootstrap.yml` builds every
+package, Forgejo's included.
+
+## Adding an arm64 runner
+
+On arm64, `bootstrap.sh` only goes as far as the `armrunner` stack in `servers/stacks`. It needs
+a working instance and is not followed by `bootstrap.yml`. Run it on an arm64 machine:
+
+```sh
+USERNAME=... PASSWORD=<token> ./bootstrap.sh
+```
+
+It only builds and publishes aarch64 packages: those in the `forgejo-runner`,
+`alpine-runner` and `alpine` images, and `drover` and `runcage` for the host. `drover` and
+`runcage` are also published to the Arch registry, for Arch Linux ARM. Then run the `build`
+workflow of `containers/forgejo-runner`, `containers/alpine-runner` and
+`containers/alpine` by hand. The
+x86_64 runner assembles both architectures from the published packages, without
+emulation.

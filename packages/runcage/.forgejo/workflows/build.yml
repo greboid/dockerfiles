@@ -10,3 +10,8 @@ jobs:
     enable-openid-connect: true
     uses: packages/common/.forgejo/workflows/build-package.yml@main
     secrets: inherit
+    with:
+      arch_package: runcage
+      arch_depends: docker
+      arch_files: usr/lib/systemd/system/docker.service.d/runcage.conf
+      publish_arch: true

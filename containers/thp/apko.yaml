@@ -1,5 +1,6 @@
 archs:
   - x86_64
+  - aarch64
 
 contents:
   keyring:
@@ -13,7 +14,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - thp=1.5.0-r6
+    - thp=1.5.0-r7
     - secret-env=0.2.0-r13
 
 accounts:

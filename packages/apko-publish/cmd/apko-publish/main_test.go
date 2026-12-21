@@ -80,7 +80,7 @@ func TestRun(t *testing.T) {
 			name: "build",
 			args: []string{"-build"},
 			env:  workflow,
-			want: "apko build -k /etc/apk/keys/packages@abc.rsa.pub CFG sqlite:pr image.tar",
+			want: "apko build --arch host -k /etc/apk/keys/packages@abc.rsa.pub CFG sqlite:pr image.tar",
 		},
 		{
 			name: "tags",
@@ -98,7 +98,7 @@ func TestRun(t *testing.T) {
 			name: "build with repository append",
 			args: []string{"-build", "-repository-append", "https://x/alpine/v3.24/dev"},
 			env:  workflow,
-			want: "apko build -k /etc/apk/keys/packages@abc.rsa.pub -r https://x/alpine/v3.24/dev CFG sqlite:pr image.tar",
+			want: "apko build --arch host -k /etc/apk/keys/packages@abc.rsa.pub -r https://x/alpine/v3.24/dev CFG sqlite:pr image.tar",
 		},
 		{
 			name: "no key",

@@ -6,3 +6,6 @@ on:
 jobs:
   ci:
     uses: packages/common/.forgejo/workflows/pr.yml@main
+    with:
+      arch_package: drover
+      arch_depends: ca-certificates docker tailscale tzdata

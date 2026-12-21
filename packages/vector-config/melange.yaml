@@ -5,6 +5,7 @@ package:
   description: Vector config shipping Docker container logs to VictoriaLogs
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -19,6 +20,7 @@ environment:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
     repositories:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
@@ -41,6 +43,7 @@ subpackages:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
           repositories:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
@@ -77,6 +80,7 @@ subpackages:
           keyring:
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
             - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+            - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
           repositories:
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
             - https://dl-cdn.alpinelinux.org/alpine/v3.25/community

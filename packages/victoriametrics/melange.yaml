@@ -1,10 +1,11 @@
 package:
   name: victoriametrics
   version: 1.158.0
-  epoch: 11
+  epoch: 12
   description: Cost-effective and scalable time series database (single-node)
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"

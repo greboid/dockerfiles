@@ -1,0 +1,25 @@
+name: arch-package
+description: Repackage a built apk with one static executable as an Arch Linux package in dist/arch
+inputs:
+  package:
+    description: APK package name
+    required: true
+  binary:
+    description: Executable basename, defaults to package
+    default: ''
+  depends:
+    description: Arch packages it depends on, space-separated
+    default: ''
+  files:
+    description: Further paths in the apk to install as they are, space-separated
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.package }}
+        BINARY: ${{ inputs.binary }}
+        DEPENDS: ${{ inputs.depends }}
+        FILES: ${{ inputs.files }}
+      run: bash "${{ github.action_path }}/build.sh"

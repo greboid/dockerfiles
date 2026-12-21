@@ -2,10 +2,49 @@ name: build-package
 
 on:
   workflow_call:
+    inputs:
+      arch_package:
+        description: APK package to repackage for Arch, with one static executable
+        type: string
+        default: ''
+      arch_binary:
+        description: Executable basename, defaults to arch_package
+        type: string
+        default: ''
+      arch_depends:
+        description: Arch packages it depends on, space-separated
+        type: string
+        default: ''
+      arch_files:
+        description: Further paths in the apk to install as they are, such as drop-ins
+        type: string
+        default: ''
+      publish_arch:
+        type: boolean
+        default: false
 
 enable-openid-connect: true
 
 jobs:
+  # aarch64 builds on the arm64 runner, only for recipes that list it.
+  arches:
+    runs-on: alpine
+    outputs:
+      aarch64: ${{ steps.recipe.outputs.aarch64 }}
+    steps:
+      - name: Checkout package repo
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Read target architectures
+        id: recipe
+        run: |
+          set -eu
+          if sed -n '/^  target-architecture:/,/^  [^ -]/p' melange.yaml | grep -qx ' *- aarch64'; then
+            echo aarch64=true >> "$GITHUB_OUTPUT"
+          else
+            echo aarch64=false >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     runs-on: alpine
     steps:
@@ -23,7 +62,77 @@ jobs:
           APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
         run: melange-build -metrics-url https://vm.mouse-lake.ts.net
 
+      - name: Build Arch package
+        if: ${{ inputs.arch_package != '' }}
+        uses: packages/common/arch-package@main
+        with:
+          package: ${{ inputs.arch_package }}
+          binary: ${{ inputs.arch_binary }}
+          depends: ${{ inputs.arch_depends }}
+          files: ${{ inputs.arch_files }}
+
       - name: Publish package
         uses: actions/toolkit/apk-publish@master
         with:
           audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
+      - name: Get Arch registry token
+        id: token
+        if: ${{ inputs.arch_package != '' && inputs.publish_arch }}
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
+      - name: Publish to Forgejo Arch registry
+        if: ${{ inputs.arch_package != '' && inputs.publish_arch }}
+        uses: packages/common/arch-publish@main
+        with:
+          package: ${{ inputs.arch_package }}
+          token: ${{ steps.token.outputs.token }}
+
+  build-aarch64:
+    needs: arches
+    if: ${{ needs.arches.outputs.aarch64 == 'true' }}
+    runs-on: arm64
+    steps:
+      - name: Checkout package repo
+        uses: actions/toolkit/git-checkout@master
+
+      # Fails on a bad recipe before the build rather than after it.
+      - name: Check publish registry
+        uses: actions/toolkit/apk-publish@master
+        with:
+          publish: 'false'
+
+      - name: Build and test package
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+        run: melange-build -metrics-url https://vm.mouse-lake.ts.net
+
+      - name: Build Arch package
+        if: ${{ inputs.arch_package != '' }}
+        uses: packages/common/arch-package@main
+        with:
+          package: ${{ inputs.arch_package }}
+          binary: ${{ inputs.arch_binary }}
+          depends: ${{ inputs.arch_depends }}
+          files: ${{ inputs.arch_files }}
+
+      - name: Publish package
+        uses: actions/toolkit/apk-publish@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
+      - name: Get Arch registry token
+        id: token
+        if: ${{ inputs.arch_package != '' && inputs.publish_arch }}
+        uses: actions/toolkit/oidc-token@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+
+      - name: Publish to Forgejo Arch registry
+        if: ${{ inputs.arch_package != '' && inputs.publish_arch }}
+        uses: packages/common/arch-publish@main
+        with:
+          package: ${{ inputs.arch_package }}
+          token: ${{ steps.token.outputs.token }}

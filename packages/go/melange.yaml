@@ -8,6 +8,7 @@ package:
     no-provides: true
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -29,6 +30,7 @@ environment:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
     repositories:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
@@ -57,7 +59,7 @@ pipeline:
   - name: Bootstrap the pinned source toolchain
     runs: |
       bootstrap="$(go env GOROOT)"
-      (cd src && GOROOT_BOOTSTRAP="$bootstrap" GOROOT_FINAL=/usr/local/go GOHOSTOS=linux GOHOSTARCH=amd64 ./make.bash)
+      (cd src && GOROOT_BOOTSTRAP="$bootstrap" GOROOT_FINAL=/usr/local/go GOHOSTOS=linux ./make.bash)
       GOROOT="$PWD" ./bin/go install std
   - name: Install the legacy toolchain and writable GOPATH
     runs: |

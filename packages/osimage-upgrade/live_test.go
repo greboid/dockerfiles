@@ -17,7 +17,7 @@ func TestCompareCandidateWithBootedPackages(t *testing.T) {
 		arch, deps string
 		ok         bool
 	}{
-		{"x86_64", "tool=1", true}, {"x86_64", "tool=2", false}, {"x86_64", "tool", false}, {"x86_64", "other=1", false}, {"aarch64", "tool=1", false},
+		{"x86_64", "tool=1", true}, {"x86_64", "tool=2", false}, {"x86_64", "tool", true}, {"x86_64", "missing", false}, {"x86_64", "tool>1", false}, {"x86_64", "!tool", false}, {"x86_64", "other=1", false}, {"aarch64", "tool=1", false},
 		{"x86_64", "tool=1 so:libtool.so.1 cmd:tool", true}, {"x86_64", "so:libother.so.1", false}, {"x86_64", "so:libtool.so.1>=1", false},
 	} {
 		staged := []byte("P:drover\nV:C\nA:" + test.arch + "\nD:" + test.deps + "\n\nP:tool\nV:2\n")

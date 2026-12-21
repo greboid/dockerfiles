@@ -15,8 +15,9 @@ osimage-upgrade --live-status
 ```
 
 Activation reads the finalized deployment offline. It checks Drover's APK
-dependencies, compatibility level, launcher, and systemd units against the
-booted image. It lets the daemon stop through its normal systemd shutdown
+dependencies and launcher against the booted image, and refuses a lower state
+format than the running build's. Changed systemd units are installed in
+`/run/systemd/system` until the next reboot. It lets the daemon stop through its normal systemd shutdown
 path, switches the CLI, and restarts whichever Drover services were active.
 Docker keeps running. If startup or a socket readiness check fails, the
 updater restores the previous binary and services. Run the live command again

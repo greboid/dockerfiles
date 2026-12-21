@@ -1,10 +1,11 @@
 package:
   name: melange-build
-  version: 0.3.0
-  epoch: 3
+  version: 0.4.0
+  epoch: 0
   description: Build and test a melange recipe and report what the build cost
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -16,6 +17,7 @@ environment:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
     repositories:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
@@ -63,8 +65,8 @@ test:
         out=$(env -u GOMODCACHE GITHUB_SERVER_URL=https://example.com GITHUB_REPOSITORY=org/foo ORG_KEY=/k.pub \
           /usr/bin/melange-build -n)
         key=$PWD/keys/packages.rsa
-        test "$out" = "melange build melange.yaml --arch x86_64 --namespace packages --git-repo-url https://example.com/org/foo --signing-key $key --keyring-append $key.pub --keyring-append /k.pub --lint-warn usrmerge --cache-dir ./melange-cache/ --out-dir dist
-        melange test melange.yaml --arch x86_64 --source-dir . --keyring-append $key.pub --repository-append $PWD/dist --keyring-append /k.pub"
+        test "$out" = "melange build melange.yaml --arch $(uname -m) --namespace packages --git-repo-url https://example.com/org/foo --signing-key $key --keyring-append $key.pub --keyring-append /k.pub --lint-warn usrmerge --cache-dir ./melange-cache/ --out-dir dist
+        melange test melange.yaml --arch $(uname -m) --source-dir . --keyring-append $key.pub --repository-append $PWD/dist --keyring-append /k.pub"
     - name: Builds an overridden recipe
       runs: |
         cd "$(mktemp -d)"

@@ -1,10 +1,11 @@
 package:
   name: drover
-  version: 0.0.57
+  version: 0.0.63
   epoch: 0
   description: Moves singleton Docker Compose projects between hosts
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -36,7 +37,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 2d7b594030f5a91ed1093689e5d1387450dc23e5
+      expected-commit: 3abc3cf814503e4650146b07811467e79c7590bf
       repository: https://git.mouse-lake.ts.net/private/drover
       tag: v${{package.version}}
   - uses: go/build
@@ -47,7 +48,7 @@ pipeline:
   - name: Install the systemd units
     runs: |
       destdir="${{targets.destdir}}"
-      # Also bump the protocol level for incompatible peer or integration changes.
+      # Live updates may raise these levels but not lower them.
       state_format=$(sed -n 's/^const stateFormat = \([0-9][0-9]*\)$/\1/p' internal/drover/compat.go)
       case "$state_format" in ''|*[!0-9]*) echo 'unknown Drover state format' >&2; exit 1 ;; esac
       mkdir -p "$destdir/usr/libexec/drover"
@@ -62,7 +63,8 @@ pipeline:
     with:
       executable: usr/bin/drover
       units: drover-plugin.service drover.service
-      fixed: usr/libexec/drover/live-abi usr/lib/systemd/system/docker.service.d/drover.conf
+      levels: usr/libexec/drover/live-abi
+      deferred: usr/lib/systemd/system/docker.service.d/drover.conf
       configs: etc/drover/config.yml
       probe: /usr/bin/drover live-probe
   - uses: license/install

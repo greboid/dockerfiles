@@ -14,6 +14,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -28,9 +29,12 @@ type manifest struct {
 	Helpers []string `json:"helpers"`
 	Configs []string `json:"configs"`
 	Fixed   []string `json:"fixed"`
-	Units   []string `json:"units"`
-	Check   []string `json:"check"`
-	Probe   string   `json:"probe"`
+	// Levels and Deferred are omitted when empty.
+	Levels   []string `json:"levels"`
+	Deferred []string `json:"deferred"`
+	Units    []string `json:"units"`
+	Check    []string `json:"check"`
+	Probe    string   `json:"probe"`
 }
 
 var (
@@ -77,37 +81,35 @@ func parseManifest(name string, b []byte) (component, error) {
 		}
 		seen[path.Base(p)] = true
 	}
-	fixed := []string{path.Join(manifestDir, name+".json")}
-	for _, p := range m.Fixed {
+	for _, p := range slices.Concat(m.Fixed, m.Levels, m.Deferred) {
 		if !imagePath(p) {
-			return invalid("fixed path " + p)
+			return invalid("path " + p)
 		}
-		fixed = append(fixed, p)
 	}
 	for _, u := range m.Units {
 		if !unitPattern.MatchString(u) {
 			return invalid("unit " + u)
 		}
-		fixed = append(fixed, "usr/lib/systemd/system/"+u)
 	}
 	if err := validProbe(m.Probe); err != nil {
 		return invalid("probe: " + err.Error())
 	}
 	return component{
-		name:    name,
-		exe:     exe,
-		payload: m.Payload,
-		helpers: m.Helpers,
-		configs: m.Configs,
-		fixed:   fixed,
-		units:   m.Units,
-		check:   m.Check,
-		probe:   m.Probe,
+		name:     name,
+		exe:      exe,
+		payload:  m.Payload,
+		helpers:  m.Helpers,
+		configs:  m.Configs,
+		fixed:    m.Fixed,
+		levels:   m.Levels,
+		deferred: m.Deferred,
+		units:    m.Units,
+		check:    m.Check,
+		probe:    m.Probe,
 	}, nil
 }
 
-// lookup reads the manifest of the booted image. The staged copy must match
-// it, as it is one of the fixed paths.
+// lookup reads the manifest of the booted image.
 func lookup(name string) (component, error) {
 	if !namePattern.MatchString(name) {
 		return component{}, fmt.Errorf("invalid package name %q", name)

@@ -1,7 +1,7 @@
 package:
   name: golink
-  version: 1.0.0
-  epoch: 40
+  version: 1.0.0_git20261211
+  epoch: 0
   description: A private shortlink service for your tailnet
   target-architecture:
     - x86_64
@@ -38,9 +38,9 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: d55b2a3302777d7f9943863644d4c84ecacb31b7
+      expected-commit: 13ea0089111a5f467929dc2ab21932568d3a4744
       repository: https://github.com/tailscale/golink
-      tag: v${{package.version}}
+      branch: main
   - uses: go/build
     with:
       packages: ./cmd/golink

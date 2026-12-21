@@ -10,6 +10,7 @@ melange-build [-metrics-url <url>] [-n]
 - Builds `melange.yaml` into `dist`, then runs the recipe's tests against the
   result. It exits with melange's status if the build fails, or 10 if the
   tests fail.
+- Builds for the machine's own architecture unless `-arch` names another.
 - Signs with `APK_SIGNING_KEY`. When that is not set it uses
   `keys/packages.rsa`, generating a throwaway key if the file is missing.
   `APK_SIGNING_KEY` is not passed on to melange.

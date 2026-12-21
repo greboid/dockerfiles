@@ -80,7 +80,7 @@ func run(args []string, getenv func(string) string, now time.Time, stdout, stder
 	fs.StringVar(&o.mirror, "mirror", "", "also publish to <mirror>/<image name> when GH_USERNAME and GH_TOKEN are set")
 	fs.StringVar(&o.versionFrom, "version-from", "", "take <version> from this package's pin in the config instead of the date")
 	fs.StringVar(&o.key, "key", getenv("ORG_KEY"), "extra keyring file passed to apko -k (default $ORG_KEY)")
-	fs.BoolVar(&o.build, "build", false, "build <name>:pr into image.tar instead of publishing")
+	fs.BoolVar(&o.build, "build", false, "build <name>:pr for this machine's architecture into image.tar instead of publishing")
 	fs.BoolVar(&o.dryRun, "n", false, "print the apko command instead of running it")
 	fs.Func("tag", "publish this tag instead of <version>-alpine<release> and latest (repeatable)", appendTo(&o.tags))
 	fs.Func("override", "replace the pin of a package in contents.packages, as <package>=<version> (repeatable)", appendTo(&o.overrides))
@@ -160,7 +160,7 @@ func apkoArgs(o options, getenv func(string) string, now time.Time, warn io.Writ
 
 	argv := []string{"publish"}
 	if o.build {
-		argv[0] = "build"
+		argv = []string{"build", "--arch", "host"}
 	}
 	if o.key != "" {
 		argv = append(argv, "-k", o.key)

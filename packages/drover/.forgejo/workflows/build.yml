@@ -10,3 +10,7 @@ jobs:
     enable-openid-connect: true
     uses: packages/common/.forgejo/workflows/build-package.yml@main
     secrets: inherit
+    with:
+      arch_package: drover
+      arch_depends: ca-certificates docker tailscale tzdata
+      publish_arch: true

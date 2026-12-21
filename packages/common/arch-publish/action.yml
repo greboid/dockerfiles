@@ -1,0 +1,17 @@
+name: arch-publish
+description: Publish the package arch-package built to the owner's os Arch repository
+inputs:
+  package:
+    description: Package name
+    required: true
+  token:
+    description: ID token or access token that can write packages
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TARGET: ${{ inputs.package }}
+        TOKEN: ${{ inputs.token }}
+      run: bash "${{ github.action_path }}/publish.sh"

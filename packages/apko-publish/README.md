@@ -32,7 +32,8 @@ apko-publish [-mirror <registry/path>] [-version-from <package>] [-tag <tag>]...
   apko-publish -tag dev -override irc-bot=5.1.2_git7-r0 \
     -repository-append https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/dev
   ```
-- `-build` builds `<name>:pr` into `image.tar` without publishing.
+- `-build` builds `<name>:pr` into `image.tar` without publishing, for the
+  machine's own architecture only. Publishing covers every one in `archs`.
 - `$ORG_KEY`, when set, is passed to apko as `-k`.
 
 `apko-publish -help` lists every option.

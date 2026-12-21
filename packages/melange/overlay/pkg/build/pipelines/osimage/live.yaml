@@ -27,8 +27,18 @@ inputs:
   fixed:
     description: |
       Further paths that must be unchanged in the staged image for a live
-      update, space-separated. The launcher, manifest and unit files are
-      always included.
+      update, space-separated. The launchers are always included. Changed
+      unit files are installed with the update.
+    default: ''
+  levels:
+    description: |
+      Files of key=integer lines, space-separated. A live update may raise a
+      level but not lower or remove one.
+    default: ''
+  deferred:
+    description: |
+      Further paths whose changes do not prevent a live update and take
+      effect at the next reboot, space-separated.
     default: ''
   check:
     description: |
@@ -116,6 +126,10 @@ pipeline:
       test -z "$cfgs" || tmpfiles="usr/lib/tmpfiles.d/osimage-live-$pkg.conf"
       paths fixed '${{inputs.fixed}}'
       fixed=$(words fixed "$exes $tmpfiles $out")
+      paths levels '${{inputs.levels}}'
+      levels=$(words levels "$out")
+      paths deferred '${{inputs.deferred}}'
+      deferred=$(words deferred "$out")
       units=$(words unit '${{inputs.units}}')
       for u in ${{inputs.units}}; do
         case "$u" in *.service|*.socket) ;; *) fail "unit $u is not a service or socket" ;; esac
@@ -167,9 +181,11 @@ pipeline:
       EOF
         chmod 755 "$root/$h"
       done
-      # Omitted when empty so single-executable manifests are unchanged.
+      # Omitted when empty so other manifests are unchanged.
       extra=
       test -z "$helpers" || extra=',"helpers":'$(words helper "$helpers")
+      test "$levels" = '[]' || extra="$extra,\"levels\":$levels"
+      test "$deferred" = '[]' || extra="$extra,\"deferred\":$deferred"
       printf '{"payload":"%s"%s,"configs":%s,"fixed":%s,"units":%s,"check":%s,"probe":"%s"}\n' \
         "$payload" "$extra" "$configs" "$fixed" "$units" "$check" "$probe" \
         > "$root/usr/share/osimage-upgrade/live/$pkg.json"

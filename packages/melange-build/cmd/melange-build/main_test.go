@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -110,11 +111,12 @@ func TestBuildsThenTests(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, &f.stderr)
 	}
 	key := filepath.Join(f.dir, keyFile)
-	want := "build melange.yaml --arch x86_64 --namespace packages --git-repo-url https://example.com/packages/foo" +
+	arch := hostArch(runtime.GOARCH)
+	want := "build melange.yaml --arch " + arch + " --namespace packages --git-repo-url https://example.com/packages/foo" +
 		" --signing-key " + key + " --keyring-append " + key + ".pub --keyring-append /org.pub" +
 		" --lint-require dev,infodir --lint-warn usrmerge --cache-dir ./melange-cache/ --out-dir dist\n" +
 		"epoch=1700000000 secret=unset\n" +
-		"test melange.yaml --arch x86_64 --source-dir . --keyring-append " + key + ".pub" +
+		"test melange.yaml --arch " + arch + " --source-dir . --keyring-append " + key + ".pub" +
 		" --repository-append " + f.dir + "/dist --keyring-append /org.pub\n" +
 		"epoch=1700000000 secret=unset\n"
 	if got := calls(t); got != want {
@@ -342,5 +344,13 @@ func TestMetricsPush(t *testing.T) {
 				t.Errorf("reported failure = %v, want %v", failed, tc.failed)
 			}
 		})
+	}
+}
+
+func TestHostArch(t *testing.T) {
+	for goarch, want := range map[string]string{"amd64": "x86_64", "arm64": "aarch64", "riscv64": "riscv64"} {
+		if got := hostArch(goarch); got != want {
+			t.Errorf("hostArch(%q) = %q, want %q", goarch, got, want)
+		}
 	}
 }

@@ -4,7 +4,7 @@ for cmd in "apk info" "apko version" "melange version" "buildah --version" "id -
     "bwrap --version" "git --version" "curl --version" "go version"; do
     out=$($cmd 2>&1) || { echo "FAIL: $cmd: $out" >&2; rc=1; }
 done
-for cmd in apko-publish melange-build gofmt \
+for cmd in apko-publish melange-build gofmt bash fakeroot makepkg pacman zstd \
     action-apk-publish action-apko-changelog action-docker-build action-docker-login \
     action-docker-push action-generic-publish action-git-checkout action-git-commit \
     action-git-try-push action-go-build action-go-lint action-go-setup action-go-test \

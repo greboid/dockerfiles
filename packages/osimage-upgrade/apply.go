@@ -133,7 +133,7 @@ func applyLive(id string) string {
 	if err := stagedFile(id, installed, &db); err != nil {
 		return err.Error()
 	}
-	host, err := os.ReadFile("/" + installed)
+	host, err := os.ReadFile(hostPath(installed))
 	if err != nil {
 		return err.Error()
 	}

@@ -25,7 +25,7 @@ contents:
     - systemd-efistub=262.2-r12@packages
     - bootc=1.17.6-r6
     - podman=6.2.1-r0
-    - osimage-upgrade=1.0.0-r51
+    - osimage-upgrade=1.0.0-r52
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
     - osimage-kernel=7.3.9-r1
@@ -63,7 +63,7 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.57-r0@packages
+    - drover=0.0.63-r0@packages
     - runcage=0.4.1-r12
     - vector=0.62.0-r1
     - vector-config-journald=1.0.0-r22
