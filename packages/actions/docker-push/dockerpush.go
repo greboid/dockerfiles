@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"git.mouse-lake.ts.net/packages/actions/internal/buildah"
@@ -35,6 +36,7 @@ type Inputs struct {
 	File           string
 	Target         string
 	Platforms      string
+	Digests        string
 	BuildArgs      string
 	Push           string
 	NoCache        string
@@ -66,9 +68,16 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 
 	version := imagetags.RefVersion(c.Ref, c.SHA)
 
-	contextDir, relFile, err := buildah.ResolveBuildFile(c.Workspace, in.Context, in.File)
+	digests, err := parseDigests(in.Digests)
 	if err != nil {
 		return err
+	}
+	contextDir, relFile := "", ""
+	if len(digests) == 0 {
+		contextDir, relFile, err = buildah.ResolveBuildFile(c.Workspace, in.Context, in.File)
+		if err != nil {
+			return err
+		}
 	}
 
 	// Registry authentication: the docker config docker-login wrote
@@ -110,8 +119,11 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 	// Build. More than one platform builds once per platform into a
 	// shared manifest list, which is what the tags then point at; a
 	// single (or unset) platform keeps the plain single-image flow.
+	// With digests nothing is built: the list holds those images.
 	platforms := buildah.SplitRefs(in.Platforms)
-	if len(platforms) == 0 {
+	if len(digests) > 0 {
+		platforms = nil
+	} else if len(platforms) == 0 {
 		platforms = []string{""} // unset: build the host platform once
 	}
 	manifest := ""
@@ -119,6 +131,21 @@ func Run(ctx context.Context, c *gha.Context, log *slog.Logger, in Inputs) error
 		manifest = buildah.UniqueName("action-manifest")
 		defer tool.RemoveManifest(ctx, manifest)
 		log.Info(fmt.Sprintf("building platforms %s into manifest list %s", strings.Join(platforms, ", "), manifest))
+	}
+
+	if len(digests) > 0 {
+		manifest = buildah.UniqueName("action-manifest")
+		defer tool.RemoveManifest(ctx, manifest)
+		if err := tool.Run(ctx, "manifest", "create", manifest); err != nil {
+			return err
+		}
+		for _, d := range digests {
+			ref := "docker://" + imageName(tagList[0]) + "@" + d
+			log.Info("adding " + ref)
+			if err := tool.Run(ctx, "manifest", "add", "--authfile", authfile, manifest, ref); err != nil {
+				return err
+			}
+		}
 	}
 
 	iidFile, err := os.CreateTemp("", "iid-*")
@@ -312,6 +339,16 @@ func mirrorToGHCR(ctx context.Context, c *gha.Context, log *slog.Logger, tool *b
 		ghcrAuthfile = tmp.Name()
 		defer os.Remove(ghcrAuthfile)
 		tmp.Close()
+		if in.Digests != "" {
+			// The images are read from the source registry during the push.
+			auth, err := os.ReadFile(authfile)
+			if err != nil {
+				return err
+			}
+			if err := os.WriteFile(ghcrAuthfile, auth, 0o600); err != nil {
+				return err
+			}
+		}
 		if err := registry.Login(ctx, ghcrAuthfile, "ghcr.io", ghcrUser, in.GHCRToken); err != nil {
 			return fmt.Errorf("ghcr login failed: %w", err)
 		}
@@ -360,6 +397,34 @@ func buildArgLines(s string) []string {
 		}
 	}
 	return out
+}
+
+var digestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
+// parseDigests splits the comma separated digests input. Empty entries
+// are errors: they mean a build job reported no digest, and dropping
+// them would publish a list with a platform missing.
+func parseDigests(s string) ([]string, error) {
+	if strings.TrimSpace(s) == "" {
+		return nil, nil
+	}
+	var out []string
+	for d := range strings.SplitSeq(s, ",") {
+		d = strings.TrimSpace(d)
+		if !digestRE.MatchString(d) {
+			return nil, fmt.Errorf("invalid digest %q in digests input", d)
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+// imageName returns an image reference without its tag.
+func imageName(ref string) string {
+	if i := strings.LastIndexByte(ref, ':'); i > strings.LastIndexByte(ref, '/') {
+		return ref[:i]
+	}
+	return ref
 }
 
 func fileExists(path string) bool {

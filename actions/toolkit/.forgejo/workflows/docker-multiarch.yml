@@ -1,0 +1,53 @@
+name: docker-multiarch
+
+on:
+  workflow_call:
+    inputs:
+      ghcr:
+        description: Also push to ghcr.io/owner/repo
+        type: boolean
+        default: false
+
+enable-openid-connect: true
+
+jobs:
+  amd64:
+    runs-on: alpine
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - uses: actions/toolkit/docker-login@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+      - id: push
+        uses: actions/toolkit/docker-push@master
+        with:
+          tags: git.mouse-lake.ts.net/${{ github.repository }}:${{ github.ref_name }}-amd64
+
+  arm64:
+    runs-on: arm64
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/toolkit/git-checkout@master
+      - uses: actions/toolkit/docker-login@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+      - id: push
+        uses: actions/toolkit/docker-push@master
+        with:
+          tags: git.mouse-lake.ts.net/${{ github.repository }}:${{ github.ref_name }}-arm64
+
+  publish:
+    needs: [amd64, arm64]
+    runs-on: alpine
+    steps:
+      - uses: actions/toolkit/docker-login@master
+        with:
+          audience: u:1:52a7a0e8-e969-4e32-8f88-85e495b5cee5
+          ghcr: ${{ inputs.ghcr && secrets.GHCR_TOKEN || '' }}
+      - uses: actions/toolkit/docker-push@master
+        with:
+          digests: ${{ needs.amd64.outputs.digest }},${{ needs.arm64.outputs.digest }}
+          ghcr: ${{ inputs.ghcr }}

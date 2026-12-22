@@ -1,7 +1,7 @@
 package:
   name: cocoon
-  version: 0.15.3
-  epoch: 12
+  version: 0.16.0
+  epoch: 0
   description: An atproto PDS (Bluesky) server
   target-architecture:
     - x86_64
@@ -39,7 +39,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 505ae7eec2ced69a65b92b0715728ed9a4003b45
+      expected-commit: ad90008a3ea9ab00212453f4e8f9b97a86ab4222
       repository: https://github.com/haileyok/cocoon
       tag: v${{package.version}}
   - uses: go/build

@@ -21,6 +21,7 @@ Run `docker-login` first, or pass credentials directly.
 | `file`            |                    | Containerfile/Dockerfile path, relative to the context               |
 | `target`          |                    | Build target stage                                                   |
 | `platforms`       |                    | Target platforms, e.g. `linux/amd64,linux/arm64`                     |
+| `digests`         |                    | Combine these pushed images (comma separated) instead of building    |
 | `build-args`      |                    | Build arguments, one `KEY=VALUE` per line                            |
 | `push`            | `true`             | Push after building                                                  |
 | `no-cache`        | `false`            | Do not use the build cache                                           |

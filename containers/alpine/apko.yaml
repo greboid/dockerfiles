@@ -14,7 +14,7 @@ contents:
   packages:
     - alpine-baselayout=3.8.0-r0
     - alpine-keys=2.6-r0
-    - apk-tools=3.0.13-r0
+    - apk-tools=3.0.14-r0
     - busybox=1.38.0-r13
     - busybox-binsh=1.38.0-r13
     - musl=1.2.6-r7

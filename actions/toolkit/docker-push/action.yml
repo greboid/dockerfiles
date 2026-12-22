@@ -25,6 +25,9 @@ inputs:
   platforms:
     description: Target platforms, separated by commas or whitespace (e.g. linux/amd64,linux/arm64); more than one builds each platform into a shared manifest list pushed with every tag
     default: ''
+  digests:
+    description: Comma separated digests of images already pushed to the repository of the tags; combines them into a manifest list pushed with every tag, instead of building
+    default: ''
   build-args:
     description: Build-time variables, one KEY=VALUE per line
     default: ''
@@ -87,6 +90,7 @@ runs:
         INPUT_FILE: ${{ inputs.file }}
         INPUT_TARGET: ${{ inputs.target }}
         INPUT_PLATFORMS: ${{ inputs.platforms }}
+        INPUT_DIGESTS: ${{ inputs.digests }}
         INPUT_BUILD_ARGS: ${{ inputs.build-args }}
         INPUT_PUSH: ${{ inputs.push }}
         INPUT_NO_CACHE: ${{ inputs.no-cache }}
@@ -105,6 +109,7 @@ runs:
           -file="$INPUT_FILE" \
           -target="$INPUT_TARGET" \
           -platforms="$INPUT_PLATFORMS" \
+          -digests="$INPUT_DIGESTS" \
           -build-args="$INPUT_BUILD_ARGS" \
           -push="$INPUT_PUSH" \
           -no-cache="$INPUT_NO_CACHE" \

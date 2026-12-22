@@ -28,8 +28,8 @@ contents:
     - osimage-upgrade=1.0.0-r52
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
-    - osimage-kernel=7.3.9-r1
-    - osimage-kernel-initramfs=7.3.9-r1
+    - osimage-kernel=7.3.10-r0
+    - osimage-kernel-initramfs=7.3.10-r0
     - linux-firmware-none=20261124-r0
     - osimage-wifi=1.0.0-r3
     - osimage-config=2.0.0-r8
@@ -63,7 +63,7 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.63-r0@packages
+    - drover=0.0.68-r0@packages
     - runcage=0.4.1-r12
     - vector=0.62.0-r1
     - vector-config-journald=1.0.0-r22

@@ -18,6 +18,7 @@ var (
 	file           = flag.String("file", "", "Containerfile/Dockerfile path, relative to the context")
 	target         = flag.String("target", "", "Build target stage")
 	platforms      = flag.String("platforms", "", "Target platforms, separated by commas or whitespace (e.g. linux/amd64,linux/arm64); more than one builds a multi-platform manifest list")
+	digests        = flag.String("digests", "", "Comma separated digests of pushed images to combine into a manifest list instead of building")
 	buildArgs      = flag.String("build-args", "", "Build-time variables, one KEY=VALUE per line")
 	push           = flag.String("push", "true", "Push after building")
 	noCache        = flag.String("no-cache", "false", "Do not use the docker build cache")
@@ -44,6 +45,7 @@ func main() {
 		File:           *file,
 		Target:         *target,
 		Platforms:      *platforms,
+		Digests:        *digests,
 		BuildArgs:      *buildArgs,
 		Push:           *push,
 		NoCache:        *noCache,

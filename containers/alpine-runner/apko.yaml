@@ -17,7 +17,7 @@ contents:
     - os-release=3.25.1-r0
     - alpine-baselayout-data=3.8.0-r0
     - alpine-keys=2.6-r0
-    - apk-tools=3.0.13-r0
+    - apk-tools=3.0.14-r0
     - busybox=1.38.0-r13
     - busybox-binsh=1.38.0-r13
     - ca-certificates-bundle=20261020-r13@packages
@@ -42,24 +42,24 @@ contents:
     - apko-publish=0.3.0-r0
     - melange-build=0.4.0-r0
     - go=1.27.5-r7@packages
-    - action-apk-publish=0.1.10-r1
-    - action-apko-changelog=0.1.10-r1
-    - action-docker-build=0.1.10-r1
-    - action-docker-login=0.1.10-r1
-    - action-docker-push=0.1.10-r1
-    - action-generic-publish=0.1.10-r1
-    - action-git-checkout=0.1.10-r1
-    - action-git-commit=0.1.10-r1
-    - action-git-try-push=0.1.10-r1
-    - action-go-build=0.1.10-r1@packages
-    - action-go-lint=0.1.10-r1@packages
-    - action-go-setup=0.1.10-r1
-    - action-go-test=0.1.10-r1@packages
-    - action-go-vet=0.1.10-r1@packages
-    - action-node-setup=0.1.10-r1
-    - action-oidc-token=0.1.10-r1
-    - action-package-latest=0.1.10-r1
-    - action-release=0.1.10-r1
+    - action-apk-publish=0.1.11-r0
+    - action-apko-changelog=0.1.11-r0
+    - action-docker-build=0.1.11-r0
+    - action-docker-login=0.1.11-r0
+    - action-docker-push=0.1.11-r0
+    - action-generic-publish=0.1.11-r0
+    - action-git-checkout=0.1.11-r0
+    - action-git-commit=0.1.11-r0
+    - action-git-try-push=0.1.11-r0
+    - action-go-build=0.1.11-r0@packages
+    - action-go-lint=0.1.11-r0@packages
+    - action-go-setup=0.1.11-r0
+    - action-go-test=0.1.11-r0@packages
+    - action-go-vet=0.1.11-r0@packages
+    - action-node-setup=0.1.11-r0
+    - action-oidc-token=0.1.11-r0
+    - action-package-latest=0.1.11-r0
+    - action-release=0.1.11-r0
 
 accounts:
   run-as: 0
