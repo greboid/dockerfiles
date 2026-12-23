@@ -1,6 +1,0 @@
-min_age_days: 0
-
-automerge:
-  - ecosystems: [apk, apko]
-  - ecosystems: [git]
-    deps: ["git.mouse-lake.ts.net/*"]

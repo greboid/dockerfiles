@@ -41,6 +41,11 @@ paths:
     uid: 65532
     gid: 65532
     recursive: true
+  - path: /dumps
+    type: directory
+    permissions: 0o750
+    uid: 65532
+    gid: 65532
   - path: /tmp
     type: directory
     permissions: 0o1777

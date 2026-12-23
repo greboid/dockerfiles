@@ -1,6 +1,6 @@
 package:
   name: drover
-  version: 0.0.68
+  version: 0.0.69
   epoch: 0
   description: Moves singleton Docker Compose projects between hosts
   target-architecture:
@@ -37,7 +37,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: e7c74a0b00521c95846b3c5900be8934f0369e10
+      expected-commit: 240d796b688ad315813a744fe756e9b75042292a
       repository: https://git.mouse-lake.ts.net/private/drover
       tag: v${{package.version}}
   - uses: go/build
