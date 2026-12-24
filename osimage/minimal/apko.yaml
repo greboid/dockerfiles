@@ -10,7 +10,7 @@ contents:
     - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - osimage-baselayout=1.0.0-r8@packages
+    - osimage-baselayout=1.0.0-r9@packages
     - busybox-binsh=1.38.0-r13
     - ssl_client=1.38.0-r13
     - musl=1.2.6-r7
@@ -19,20 +19,22 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0@packages
-    - systemd=262.2-r12@packages
-    - systemd-boot=262.2-r12@packages
-    - systemd-efistub=262.2-r12@packages
+    - systemd=262.2-r13@packages
+    - systemd-boot=262.2-r13@packages
+    - systemd-efistub=262.2-r13@packages
     - bootc=1.17.6-r6@packages
     - podman=6.2.1-r0
-    - osimage-upgrade=1.0.0-r52@packages
+    - osimage-upgrade=1.0.0-r53@packages
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
-    - osimage-kernel=7.3.10-r0@packages
-    - osimage-kernel-initramfs=7.3.10-r0@packages
+    - osimage-kernel=7.3.10-r1@packages
+    - osimage-kernel-initramfs=7.3.10-r1@packages
     - linux-firmware-none=20261124-r0
-    - osimage-config=2.0.0-r8@packages
-    - osimage-boot=1.0.0-r7@packages
-    - osimage-access=1.0.0-r4@packages
+    - osimage-config=2.0.0-r13@packages
+    - osimage-firewall=1.0.0-r0@packages
+    - osimage-host-config=1.0.0-r0@packages
+    - osimage-boot=1.0.0-r8@packages
+    - osimage-access=1.0.0-r6@packages
     - e2fsprogs=1.47.4-r0
     - agetty=2.42.4-r3
     - util-linux-misc=2.42.4-r3
@@ -42,14 +44,14 @@ contents:
     - fstrim=2.42.4-r3
     - qemu-guest-agent=11.1.4-r0
     - qemu-guest-agent-systemd=1.0.0-r6@packages
-    - osimage-dbus=1.16.4-r8@packages
-    - osimage-dbus-libs=1.16.4-r8@packages
+    - osimage-dbus=1.16.4-r9@packages
+    - osimage-dbus-libs=1.16.4-r9@packages
     - erofs-utils=1.9.4-r1
-    - tailscale=1.106.6-r0@packages
-    - docker=29.10.2-r7@packages
-    - docker-engine=29.10.2-r7@packages
-    - docker-cli=29.10.2-r7@packages
-    - containerd-systemd=2.4.3-r0
+    - tailscale=1.106.7-r0@packages
+    - docker=29.10.2-r9@packages
+    - docker-engine=29.10.2-r9@packages
+    - docker-cli=29.10.2-r9@packages
+    - containerd-systemd=2.4.4-r0
     - docker-cli-compose=5.8.1-r16@packages
     - doas-pam=6.8.2-r13@packages
     - pam-rssh=1.2.1-r14@packages
@@ -62,10 +64,11 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.69-r0@packages
+    - drover=0.0.77-r0@packages
+    - restic-bin=0.20.0-r0@packages
     - runcage=0.4.1-r12@packages
     - vector=0.62.0-r1
-    - vector-config-journald=1.0.0-r22@packages
+    - vector-config-journald=1.0.0-r23@packages
     - librdkafka=2.16.0-r0
     - zlib-ng=2.3.3-r0
 

@@ -13,7 +13,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - pocket-id=3.1.0-r0
+    - pocket-id=3.2.0-r0
     - secret-env=0.2.0-r13
 
 accounts:

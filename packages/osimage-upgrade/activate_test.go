@@ -21,6 +21,7 @@ type liveHost struct {
 	calls  []string
 	// failStart makes the next start fail.
 	failStart bool
+	oneshot   bool
 }
 
 const (
@@ -64,6 +65,9 @@ func newLiveHost(t *testing.T) *liveHost {
 		return nil
 	})
 	swap(t, &property, func(_, key string) (string, error) {
+		if h.oneshot {
+			return map[string]string{"ActiveState": "active", "Result": "success", "MainPID": "0", "Type": "oneshot"}[key], nil
+		}
 		return map[string]string{"ActiveState": "active", "Result": "success", "MainPID": "self"}[key], nil
 	})
 	id := fmt.Sprintf(`{"depl_id":"%s","finalization_locked":false}`, strings.Repeat("a", 128))
@@ -138,6 +142,23 @@ func TestActivateInstallsChangedUnits(t *testing.T) {
 	}
 	if h.config() != "three" || h.liveUnit() != "" {
 		t.Fatalf("config %q, unit %q", h.config(), h.liveUnit())
+	}
+}
+
+func TestActivateOneshot(t *testing.T) {
+	h := newLiveHost(t)
+	h.oneshot = true
+	h.stage("2", map[string]string{toolConf: "two"})
+	if err := h.activate(); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"stop tool.service", "daemon-reload", "start tool.service"}; h.config() != "two" || !slices.Equal(h.calls, want) {
+		t.Fatalf("config %q, calls %q", h.config(), h.calls)
+	}
+	h.stage("3", map[string]string{toolConf: "three"})
+	h.failStart = true
+	if err := h.activate(); err == nil || h.config() != "two" {
+		t.Fatalf("error %v, config %q", err, h.config())
 	}
 }
 

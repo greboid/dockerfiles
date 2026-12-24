@@ -1,0 +1,144 @@
+diff --git i/pkg/build/lock.go w/pkg/build/lock.go
+index 7d88b25..b2b5127 100644
+--- i/pkg/build/lock.go
++++ w/pkg/build/lock.go
+@@ -15,6 +15,7 @@
+ package build
+ 
+ import (
++	"cmp"
+ 	"context"
+ 	"fmt"
+ 	"maps"
+@@ -70,7 +71,7 @@ func LockImageConfigurationWithPackages(ctx context.Context, ic types.ImageConfi
+ 	var resolvedPkgs map[types.Architecture][]*apk.RepositoryPackage
+ 	missing := map[string][]string{}
+ 	if o.Lockfile == "" {
+-		archs, pkgs, err := resolvePackageList(ctx, mc)
++		archs, pkgs, err := resolvePackageList(ctx, mc, slices.Concat(input.Contents.BuildRepositories, input.Contents.Repositories))
+ 		if err != nil {
+ 			return nil, nil, nil, err
+ 		}
+@@ -114,13 +115,33 @@ func LockImageConfigurationWithPackages(ctx context.Context, ic types.ImageConfi
+ 	return ics, missing, resolvedPkgs, nil
+ }
+ 
+-func resolvePackageList(ctx context.Context, mc *MultiArch) ([]resolved, map[types.Architecture][]*apk.RepositoryPackage, error) {
++// repositoryTags maps the URI of each repository listed only with a tag to
++// that tag, including the @.
++func repositoryTags(repos []string) map[string]string {
++	tags := map[string]string{}
++	untagged := sets.New[string]()
++	for _, repo := range repos {
++		tag, uri, ok := strings.Cut(repo, " ")
++		if !ok || !strings.HasPrefix(tag, "@") {
++			untagged.Insert(strings.TrimSuffix(repo, "/"))
++			continue
++		}
++		tags[strings.TrimSuffix(strings.TrimSpace(uri), "/")] = tag
++	}
++	for uri := range untagged {
++		delete(tags, uri)
++	}
++	return tags
++}
++
++func resolvePackageList(ctx context.Context, mc *MultiArch, repos []string) ([]resolved, map[types.Architecture][]*apk.RepositoryPackage, error) {
+ 	archs := make([]resolved, 0, len(mc.Contexts))
+ 
+ 	toInstalls, err := mc.BuildPackageLists(ctx)
+ 	if err != nil {
+ 		return nil, nil, err
+ 	}
++	tags := repositoryTags(repos)
+ 	for arch, pkgs := range toInstalls {
+ 		r := resolved{
+ 			// ParseArchitecture normalizes the architecture into the
+@@ -128,11 +149,19 @@ func resolvePackageList(ctx context.Context, mc *MultiArch) ([]resolved, map[typ
+ 			arch:     types.ParseArchitecture(arch.ToAPK()).String(),
+ 			packages: make(sets.Set[string], len(pkgs)),
+ 			versions: make(map[string]string, len(pkgs)),
++			pinned:   map[string]string{},
+ 			provided: make(map[string]sets.Set[string], len(pkgs)),
+ 		}
+ 		for _, pkg := range pkgs {
+ 			r.packages.Insert(pkg.Name)
+ 			r.versions[pkg.Name] = pkg.Version
++			// Untagged, a dependency from a tagged repository would not be
++			// found when the locked list is resolved again.
++			if repo := pkg.Repository(); repo != nil {
++				if tag := tags[strings.TrimSuffix(repo.URI, "/"+arch.ToAPK())]; tag != "" {
++					r.pinned[pkg.Name] = tag
++				}
++			}
+ 
+ 			for _, prov := range pkg.Provides {
+ 				parts := packageNameRegex.FindAllStringSubmatch(prov, -1)
+@@ -311,7 +340,7 @@ func unify(originals []string, inputs []resolved) (map[string][]string, map[stri
+ 	// based on the resolved version we found.
+ 	for _, pkg := range sets.List(acc.packages) {
+ 		pkgName := fmt.Sprintf("%s=%s", pkg, acc.versions[pkg])
+-		if pin := originalPackages.pinned[pkg]; pin != "" {
++		if pin := cmp.Or(originalPackages.pinned[pkg], inputs[0].pinned[pkg]); pin != "" {
+ 			pkgName = fmt.Sprintf("%s%s", pkgName, pin)
+ 		}
+ 		pl = append(pl, pkgName)
+@@ -330,7 +359,7 @@ func unify(originals []string, inputs []resolved) (map[string][]string, map[stri
+ 		pl := make([]string, 0, len(input.packages))
+ 		for _, pkg := range sets.List(input.packages) {
+ 			pkgName := fmt.Sprintf("%s=%s", pkg, input.versions[pkg])
+-			if pin := originalPackages.pinned[pkg]; pin != "" {
++			if pin := cmp.Or(originalPackages.pinned[pkg], input.pinned[pkg]); pin != "" {
+ 				pkgName = fmt.Sprintf("%s%s", pkgName, pin)
+ 			}
+ 			pl = append(pl, pkgName)
+diff --git i/pkg/build/lock_tag_test.go w/pkg/build/lock_tag_test.go
+new file mode 100644
+index 0000000..2bf496c
+--- /dev/null
++++ w/pkg/build/lock_tag_test.go
+@@ -0,0 +1,44 @@
++package build
++
++import (
++	"maps"
++	"slices"
++	"testing"
++
++	"k8s.io/apimachinery/pkg/util/sets"
++)
++
++func TestRepositoryTags(t *testing.T) {
++	got := repositoryTags([]string{
++		"https://example.com/main",
++		"@org https://example.com/org/",
++		"https://example.com/both",
++		"@both https://example.com/both",
++	})
++	want := map[string]string{"https://example.com/org": "@org"}
++	if !maps.Equal(got, want) {
++		t.Errorf("repositoryTags = %v, want %v", got, want)
++	}
++}
++
++func TestUnifyKeepsDependencyTags(t *testing.T) {
++	input := func(arch string) resolved {
++		return resolved{
++			arch:     arch,
++			packages: sets.New("app", "dep", "libc"),
++			versions: map[string]string{"app": "1-r0", "dep": "2-r0", "libc": "3-r0"},
++			pinned:   map[string]string{"app": "@org", "dep": "@org"},
++			provided: map[string]sets.Set[string]{},
++		}
++	}
++	got, _, err := unify([]string{"app=1-r0@org"}, []resolved{input("amd64"), input("arm64")})
++	if err != nil {
++		t.Fatal(err)
++	}
++	want := []string{"app=1-r0@org", "dep=2-r0@org", "libc=3-r0"}
++	for _, arch := range []string{"index", "amd64", "arm64"} {
++		if !slices.Equal(got[arch], want) {
++			t.Errorf("%s = %v, want %v", arch, got[arch], want)
++		}
++	}
++}

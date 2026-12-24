@@ -1,0 +1,94 @@
+#!/bin/sh
+# Upgrades all packages, then restarts drover and reboots if anything else
+# running is out of date.
+set -eu
+
+marker=/run/alpine-upgrade/reboot-required
+live=/usr/share/osimage-upgrade/live
+# Takes effect only when Docker restarts.
+docker_dropin=/usr/lib/systemd/system/docker.service.d/drover.conf
+
+fail() {
+	echo "alpine-upgrade: $*" >&2
+	exit 1
+}
+
+# /boot may be nofail; a kernel installed under an unmounted /boot never boots.
+if awk '$2 == "/boot" && $1 !~ /^#/ { f = 1 } END { exit !f }' /etc/fstab 2>/dev/null; then
+	mountpoint -q /boot || fail "/boot is not mounted"
+	[ -w /boot ] || fail "/boot is read-only"
+fi
+
+reboot_reason() {
+	if [ -s "$marker" ]; then
+		cat "$marker"
+		return
+	fi
+	set -- /usr/share/kernel/*/kernel.release
+	if [ -e "$1" ] && ! grep -qxF "$(uname -r)" "$@"; then
+		echo "running kernel $(uname -r) is not the installed one"
+		return
+	fi
+	# Services only: containers are in scopes, logins in user.slice.
+	for p in /proc/[0-9]*; do
+		unit=$(sed -nE 's,^0::/(init\.scope|system\.slice/([^/]+\.slice/)*[^/]+\.service)(/.*)?$,\1,p' "$p/cgroup" 2>/dev/null) || continue
+		case "$unit" in ''|*/alpine-upgrade.service) continue ;; esac
+		if grep -qE '^[^ ]+ r-xp .* /(usr|lib|bin|sbin)/.* \(deleted\)$' "$p/maps" 2>/dev/null; then
+			echo "${unit##*/} is running replaced files"
+			return
+		fi
+	done
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+require_reboot() {
+	mkdir -p "${marker%/*}"
+	echo "$1" > "$marker"
+}
+
+apk --wait 300 update
+apk list --installed --manifest | sort > "$tmp/before"
+cat "$docker_dropin" > "$tmp/dropin" 2>/dev/null || true
+rc=0
+apk --wait 300 upgrade || rc=$?
+apk list --installed --manifest | sort > "$tmp/after"
+
+if ! cmp -s "$tmp/before" "$tmp/after"; then
+	systemctl daemon-reload
+	# Config changes leave no replaced files mapped, so record them here.
+	for name in $(comm -13 "$tmp/before" "$tmp/after" | awk '{ print $1 }'); do
+		[ "$name" != drover ] || continue
+		if grep -q '"units":\["' "$live/$name.json" 2>/dev/null; then
+			require_reboot "$name was upgraded and its services need restarting"
+		fi
+	done
+	if [ -e "$docker_dropin" ] && ! cmp -s "$docker_dropin" "$tmp/dropin"; then
+		require_reboot "drover changed docker.service, which needs restarting"
+	fi
+fi
+
+/usr/libexec/alpine-upgrade/restart-drover wait || require_reboot "drover could not be restarted"
+
+[ "$rc" -eq 0 ] || fail "apk upgrade failed ($rc), not rebooting"
+
+reason=$(reboot_reason)
+if [ -z "$reason" ]; then
+	echo "no reboot needed"
+	exit 0
+fi
+
+# A failed mkinitfs would leave an initramfs without the new kernel's modules.
+for f in /usr/share/kernel/*/kernel.release; do
+	[ -e "$f" ] || continue
+	flavor=${f%/*}
+	flavor=${flavor##*/}
+	release=$(cat "$f")
+	zcat "/boot/initramfs-$flavor" 2>/dev/null | cpio -t 2>/dev/null > "$tmp/initramfs" || true
+	grep -qF "lib/modules/$release/" "$tmp/initramfs" ||
+		fail "reboot needed ($reason), but /boot/initramfs-$flavor has no modules for $release"
+done
+
+echo "rebooting: $reason"
+systemctl reboot

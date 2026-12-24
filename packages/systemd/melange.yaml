@@ -1,15 +1,18 @@
 package:
   name: systemd
   version: 262.2
-  epoch: 12
+  epoch: 13
   description: systemd init system (PID 1), udev and core daemons built for musl
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
       license: LGPL-2.1-or-later
   dependencies:
+    provides:
+      - cmd:resolvconf=${{package.full-version}}
     runtime:
       - kmod=34.4-r0
       - kmod-libs=34.4-r0
@@ -234,8 +237,9 @@ subpackages:
       pipeline:
         - name: EFI stub is present
           runs: |
-            test -s /usr/lib/systemd/boot/efi/linuxx64.efi.stub
-            test -s /usr/lib/systemd/boot/efi/addonx64.efi.stub
+            case "$(uname -m)" in x86_64) efi=x64 ;; aarch64) efi=aa64 ;; esac
+            test -s "/usr/lib/systemd/boot/efi/linux$efi.efi.stub"
+            test -s "/usr/lib/systemd/boot/efi/addon$efi.efi.stub"
   - name: systemd-boot
     pipeline:
       - name: Install the EFI boot manager
@@ -263,7 +267,8 @@ subpackages:
       pipeline:
         - name: EFI boot manager binary is present
           runs: |
-            test -s /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+            case "$(uname -m)" in x86_64) efi=x64 ;; aarch64) efi=aa64 ;; esac
+            test -s "/usr/lib/systemd/boot/efi/systemd-boot$efi.efi"
   - name: systemd-repart
     dependencies:
       runtime:

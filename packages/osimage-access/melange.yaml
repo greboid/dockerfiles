@@ -1,10 +1,11 @@
 package:
   name: osimage-access
   version: 1.0.0
-  epoch: 4
+  epoch: 6
   description: osimage login and privilege config (doas policy, PAM, authorized keys, shell profile), live-updatable
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -15,6 +16,7 @@ environment:
     keyring:
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
       - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
     repositories:
       - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
       - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
@@ -43,7 +45,6 @@ pipeline:
       test -f "$d/etc/profile.d/osimage-prompt.sh"
       test -f "$d/etc/profile.d/osimage-aliases.sh"
       test -f "$d/etc/osimage/shrc"
-      test -f "$d/etc/motd"
 
   # Each file becomes an /etc symlink resolving through
   # /run/osimage-upgrade/osimage-access/dir, so osimage-upgrade applies changes
@@ -57,7 +58,6 @@ pipeline:
         etc/osimage/shrc
         etc/profile.d/osimage-aliases.sh
         etc/profile.d/osimage-prompt.sh
-        etc/motd
 
 test:
   environment:
@@ -65,6 +65,7 @@ test:
       keyring:
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
         - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
       repositories:
         - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
         - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
@@ -81,7 +82,7 @@ test:
         # What systemd-tmpfiles creates at boot.
         mkdir -p /run/osimage-upgrade/osimage-access
         ln -sfn /usr/libexec/osimage-access /run/osimage-upgrade/osimage-access/dir
-        for f in /etc/doas.d/osimage.conf /etc/pam.d/doas /etc/osimage/authorized_keys/greboid.keys /etc/osimage/shrc /etc/profile.d/osimage-aliases.sh /etc/profile.d/osimage-prompt.sh /etc/motd; do
+        for f in /etc/doas.d/osimage.conf /etc/pam.d/doas /etc/osimage/authorized_keys/greboid.keys /etc/osimage/shrc /etc/profile.d/osimage-aliases.sh /etc/profile.d/osimage-prompt.sh; do
           test -L "$f"
           test -s "$f"
         done

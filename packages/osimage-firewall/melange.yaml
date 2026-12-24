@@ -1,0 +1,77 @@
+package:
+  name: osimage-firewall
+  version: 1.0.0
+  epoch: 0
+  description: osimage host firewall rules, live-updatable
+  target-architecture:
+    - x86_64
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    # osimage-config shipped the unit up to 2.0.0-r10
+    replaces:
+      - osimage-config
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release
+      - busybox
+
+pipeline:
+  - name: Install the firewall tree
+    runs: |
+      cp -a tree/. "${{targets.destdir}}/"
+      mkdir -p "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants"
+      ln -s /usr/lib/systemd/system/osimage-firewall.service "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/osimage-firewall.service"
+
+  # Restarting the unit replaces the table atomically; a ruleset that fails to
+  # load leaves the previous one in place.
+  - uses: osimage/live
+    with:
+      configs: etc/osimage/firewall.nft
+      units: osimage-firewall.service
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release
+        - busybox
+  pipeline:
+    - name: Rules resolve through the live selector
+      runs: |
+        test -f /usr/share/osimage-upgrade/live/osimage-firewall.json
+        grep -q '"units":\["osimage-firewall.service"\]' /usr/share/osimage-upgrade/live/osimage-firewall.json
+        # What systemd-tmpfiles creates at boot.
+        mkdir -p /run/osimage-upgrade/osimage-firewall
+        ln -sfn /usr/libexec/osimage-firewall /run/osimage-upgrade/osimage-firewall/dir
+        test -L /etc/osimage/firewall.nft
+        grep -q '^table inet osimage {$' /etc/osimage/firewall.nft
+    - name: Unit is enabled and loads the rules after the selector exists
+      runs: |
+        u=/usr/lib/systemd/system/osimage-firewall.service
+        test "$(readlink /etc/systemd/system/multi-user.target.wants/osimage-firewall.service)" = "$u"
+        grep -qx 'ExecStart=/usr/sbin/nft -f /etc/osimage/firewall.nft' "$u"
+        grep -q '^After=.*systemd-tmpfiles-setup.service' "$u"
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

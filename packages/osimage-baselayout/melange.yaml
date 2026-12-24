@@ -1,7 +1,7 @@
 package:
   name: osimage-baselayout
   version: 1.0.0
-  epoch: 8
+  epoch: 9
   description: Minimal root filesystem layout for osimage bootc images (replaces alpine-baselayout)
   target-architecture:
     - x86_64
@@ -96,6 +96,8 @@ test:
         grep -q '^https.*443/tcp' /etc/services
         grep -q '^tcp.*6' /etc/protocols
         grep -qx 'fs.protected_symlinks = 1' /usr/lib/sysctl.d/00-osimage.conf
+        grep -qx 'net.ipv4.ip_forward = 1' /usr/lib/sysctl.d/00-osimage.conf
+        grep -qx 'net.ipv6.conf.all.forwarding = 1' /usr/lib/sysctl.d/00-osimage.conf
         ! grep -q kernel.panic /usr/lib/sysctl.d/00-osimage.conf
         grep -qx 'blacklist dmfe' /etc/modprobe.d/blacklist.conf
         # agetty reprints the prompt on every netlink event when no issue file exists

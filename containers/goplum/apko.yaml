@@ -14,6 +14,7 @@ contents:
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
     - goplum=1.6.0-r7
+    - goplumhosts=0.0.1-r0
     - secret-env=0.2.0-r13
 
 accounts:
@@ -33,4 +34,4 @@ environment:
   SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
 
 entrypoint:
-  command: /usr/bin/goplum
+  command: /usr/bin/goplumhosts

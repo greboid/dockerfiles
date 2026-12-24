@@ -10,4 +10,5 @@ live-updatable by `osimage/live`, plus any paths listed in `arch_files`. `publis
 publish it to the owner's `os` Arch repository.
 
 `build-package.yml` also builds and publishes recipes that list `aarch64` on the
-`arm64` runner, Arch package included.
+`arm64` runner, Arch package included. Recipes that list only `aarch64` skip the
+x86_64 build, and `pr.yml` tests them on the `arm64` runner.

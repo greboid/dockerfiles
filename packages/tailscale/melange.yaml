@@ -1,10 +1,11 @@
 package:
   name: tailscale
-  version: 1.106.6
+  version: 1.106.7
   epoch: 0
   description: Tailscale daemon and CLI (userspace networking)
   target-architecture:
     - x86_64
+    - aarch64
   copyright:
     - paths:
         - "*"
@@ -36,7 +37,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: bd219a1824803eebe7d61aa7454d94c684f2d22d
+      expected-commit: d2641f8fb86254fe12d145ff57e6846603ef0257
       repository: https://github.com/tailscale/tailscale
       tag: v${{package.version}}
   - uses: patch

@@ -1,7 +1,7 @@
 package:
   name: vector-config
   version: 1.0.0
-  epoch: 22
+  epoch: 23
   description: Vector config shipping Docker container logs to VictoriaLogs
   target-architecture:
     - x86_64

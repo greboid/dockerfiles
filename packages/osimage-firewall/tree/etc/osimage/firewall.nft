@@ -1,0 +1,16 @@
+# Only replaces its own table: Docker, Tailscale and Drover manage theirs
+table inet osimage
+delete table inet osimage
+table inet osimage {
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		iifname { "en*", "eth*" } oifname { "en*", "eth*" } drop
+	}
+	# Stray UDP the host accepts leaves conntrack entries that make Docker's
+	# masquerade change container source ports, forcing Tailscale onto DERP.
+	# Allowed: DHCPv6 client, Tailscale, Drover WireGuard
+	chain input {
+		type filter hook input priority filter; policy accept;
+		iifname { "en*", "eth*" } ct state new udp dport != { 546, 41641, 51820 } drop
+	}
+}

@@ -26,10 +26,11 @@ on:
 enable-openid-connect: true
 
 jobs:
-  # aarch64 builds on the arm64 runner, only for recipes that list it.
+  # Each architecture builds only for recipes that list it, aarch64 on the arm64 runner.
   arches:
     runs-on: alpine
     outputs:
+      x86_64: ${{ steps.recipe.outputs.x86_64 }}
       aarch64: ${{ steps.recipe.outputs.aarch64 }}
     steps:
       - name: Checkout package repo
@@ -39,13 +40,17 @@ jobs:
         id: recipe
         run: |
           set -eu
-          if sed -n '/^  target-architecture:/,/^  [^ -]/p' melange.yaml | grep -qx ' *- aarch64'; then
-            echo aarch64=true >> "$GITHUB_OUTPUT"
-          else
-            echo aarch64=false >> "$GITHUB_OUTPUT"
-          fi
+          for arch in x86_64 aarch64; do
+            if sed -n '/^  target-architecture:/,/^  [^ -]/p' melange.yaml | grep -qx " *- $arch"; then
+              echo "$arch=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$arch=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
 
   build:
+    needs: arches
+    if: ${{ needs.arches.outputs.x86_64 == 'true' }}
     runs-on: alpine
     steps:
       - name: Checkout package repo

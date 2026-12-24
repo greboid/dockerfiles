@@ -1,0 +1,36 @@
+#!/bin/sh
+# Restarts running drover services older than their installed files.
+# apk runs this with pre-commit or post-commit; alpine-upgrade with wait, which
+# returns once they have restarted.
+set -u
+
+case "${1:-}" in
+	post-commit) block=--no-block ;;
+	wait) block= ;;
+	*) exit 0 ;;
+esac
+[ -d /run/systemd/system ] || exit 0
+
+rc=0
+reloaded=
+installed=$(stat -c %Z /usr/libexec/drover/* /usr/lib/systemd/system/drover*.service 2>/dev/null | sort -n | tail -n 1)
+for unit in drover-plugin.service drover.service; do
+	case "$(systemctl show -p ActiveState --value "$unit")" in
+		''|inactive|failed) continue ;;
+	esac
+	started=$(systemctl show --timestamp=unix -p ExecMainStartTimestamp --value "$unit")
+	started=${started#@}
+	case "$started" in ''|*[!0-9]*) continue ;; esac
+	[ "${installed:-0}" -gt "$started" ] || continue
+	if [ -z "$reloaded" ]; then
+		systemctl daemon-reload
+		reloaded=1
+	fi
+	echo "restarting $unit"
+	# drover may take minutes to finish its current operation.
+	systemctl $block restart "$unit" || rc=1
+done
+
+# A hook's failure would make apk report the finished upgrade as failed.
+[ -z "$block" ] || exit 0
+exit "$rc"

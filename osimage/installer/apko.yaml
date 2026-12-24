@@ -11,9 +11,9 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - osimage-baselayout=1.0.0-r8
+    - osimage-baselayout=1.0.0-r9
     - alpine-keys=2.6-r0
-    - apk-tools=3.0.14-r0
+    - apk-tools=3.0.15-r0
     - busybox-binsh=1.38.0-r13
     - ssl_client=1.38.0-r13
     - musl=1.2.6-r7
@@ -22,18 +22,18 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - systemd=262.2-r12
-    - systemd-boot=262.2-r12@packages
-    - systemd-efistub=262.2-r12@packages
+    - systemd=262.2-r13
+    - systemd-boot=262.2-r13@packages
+    - systemd-efistub=262.2-r13@packages
     - bootc=1.17.6-r6
     - skopeo=1.25.2-r0
-    - osimage-kernel=7.3.10-r0
-    - osimage-kernel-initramfs=7.3.10-r0
+    - osimage-kernel=7.3.10-r1
+    - osimage-kernel-initramfs=7.3.10-r1
     - linux-firmware-none=20261124-r0
-    - osimage-config=2.0.0-r8
+    - osimage-config=2.0.0-r13
     - osimage-installer=1.0.0-r21
     - osimage-install=0.3.3-r14
-    - systemd-repart=262.2-r12
+    - systemd-repart=262.2-r13
     - dosfstools=4.2-r2
     - e2fsprogs=1.47.4-r0
     - fstrim=2.42.4-r3
@@ -44,8 +44,8 @@ contents:
     - sfdisk=2.42.4-r3
     - wipefs=2.42.4-r3
     - setpriv=2.42.4-r3
-    - osimage-dbus=1.16.4-r8
-    - tailscale=1.106.6-r0@packages
+    - osimage-dbus=1.16.4-r9
+    - tailscale=1.106.7-r0@packages
 
 paths:
   - path: /boot

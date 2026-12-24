@@ -15,8 +15,12 @@ import (
 // enters the staged deployment, so its changes need no reboot now.
 const deferredDir = "usr/share/osimage-upgrade/deferred"
 
+// deferredPackages can wait like marked packages: nothing keeps them running,
+// and those from Alpine cannot ship a marker.
+var deferredPackages = []string{"bootc", "git", "nano", "skopeo"}
+
 func deferred(name string, p apk) bool {
-	return strings.Contains("\n"+p.files, "\nF:"+deferredDir+"\nR:"+name+"\n")
+	return slices.Contains(deferredPackages, name) || strings.Contains("\n"+p.files, "\nF:"+deferredDir+"\nR:"+name+"\n")
 }
 
 // imageFiles are image-level files outside any APK (apko accounts) that only

@@ -1,0 +1,66 @@
+package:
+  name: osimage-host-config
+  version: 1.0.0
+  epoch: 0
+  description: Host settings shared by osimage images and plain Alpine hosts (journald, resolved, watchdog, panic)
+  target-architecture:
+    - x86_64
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    # Shipped these files up to osimage-config 2.0.0-r11 and osimage-boot 1.0.0-r7
+    replaces:
+      - osimage-config
+      - osimage-boot
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release
+      - busybox
+
+pipeline:
+  # Read too early in boot for osimage/live; the marker under
+  # usr/share/osimage-upgrade/deferred tells osimage-upgrade not to reboot for it.
+  - name: Install the configuration tree
+    runs: |
+      cp -a tree/. "${{targets.destdir}}/"
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release
+        - busybox
+  pipeline:
+    - name: Settings are in place
+      runs: |
+        test -f /usr/share/osimage-upgrade/deferred/osimage-host-config
+        grep -qx 'Storage=persistent' /usr/lib/systemd/journald.conf.d/10-osimage.conf
+        grep -qx 'SystemMaxUse=2G' /usr/lib/systemd/journald.conf.d/10-osimage.conf
+        grep -qx 'MaxRetentionSec=7day' /usr/lib/systemd/journald.conf.d/10-osimage.conf
+        grep -qx 'LLMNR=no' /usr/lib/systemd/resolved.conf.d/10-osimage.conf
+        grep -qx 'MulticastDNS=no' /usr/lib/systemd/resolved.conf.d/10-osimage.conf
+        grep -qx 'RuntimeWatchdogSec=30s' /usr/lib/systemd/system.conf.d/10-osimage-watchdog.conf
+        grep -qx 'kernel.panic = 10' /usr/lib/sysctl.d/50-osimage-panic.conf
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

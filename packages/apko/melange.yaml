@@ -1,7 +1,7 @@
 package:
   name: apko
   version: 1.5.22
-  epoch: 0
+  epoch: 1
   description: Builds OCI images from apk packages (source-built, org patch set)
   target-architecture:
     - x86_64
@@ -52,6 +52,7 @@ pipeline:
         patches/006-cli-test-policy-and-goldens.patch
         patches/007-index-head-405-fallback.patch
         patches/008-world-tag-order.patch
+        patches/009-lock-dependency-tags.patch
   - uses: go/build
     with:
       packages: .

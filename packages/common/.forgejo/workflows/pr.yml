@@ -21,7 +21,27 @@ on:
         default: ''
 
 jobs:
+  arches:
+    runs-on: alpine
+    outputs:
+      x86_64: ${{ steps.recipe.outputs.x86_64 }}
+    steps:
+      - name: Checkout package repo
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Read target architectures
+        id: recipe
+        run: |
+          set -eu
+          if sed -n '/^  target-architecture:/,/^  [^ -]/p' melange.yaml | grep -qx ' *- x86_64'; then
+            echo x86_64=true >> "$GITHUB_OUTPUT"
+          else
+            echo x86_64=false >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: arches
+    if: ${{ needs.arches.outputs.x86_64 == 'true' }}
     runs-on: alpine
     steps:
       - name: Checkout package repo
@@ -38,3 +58,15 @@ jobs:
           binary: ${{ inputs.arch_binary }}
           depends: ${{ inputs.arch_depends }}
           files: ${{ inputs.arch_files }}
+
+  # Only for recipes that do not list x86_64.
+  build-aarch64:
+    needs: arches
+    if: ${{ needs.arches.outputs.x86_64 == 'false' }}
+    runs-on: arm64
+    steps:
+      - name: Checkout package repo
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Build and test package
+        run: melange-build

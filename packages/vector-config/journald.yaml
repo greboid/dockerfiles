@@ -20,6 +20,13 @@ sources:
       exec_interval_secs: 60
     command: [systemctl, show, --property=NFailedUnits, --value]
     include_stderr: false
+  failed_unit_names:
+    type: exec
+    mode: scheduled
+    scheduled:
+      exec_interval_secs: 60
+    command: [systemctl, list-units, --state=failed, --output=json, --no-pager]
+    include_stderr: false
 
 transforms:
   shape:
@@ -53,6 +60,24 @@ transforms:
         name: systemd_failed_units
         tags:
           host: "{{host}}"
+  failed_unit_names_parse:
+    type: remap
+    inputs: [failed_unit_names]
+    source: |
+      units = map_values(array!(parse_json!(string!(.message)))) -> |u| { string!(u.unit) }
+      if length(units) == 0 { abort }
+      .units = join!(units, ", ")
+      .failed = length(units)
+  failed_unit_names_metric:
+    type: log_to_metric
+    inputs: [failed_unit_names_parse]
+    metrics:
+      - type: gauge
+        field: failed
+        name: systemd_failed_unit_names
+        tags:
+          host: "{{host}}"
+          units: "{{units}}"
 
 sinks:
   victorialogs:
@@ -72,7 +97,7 @@ sinks:
       when_full: block
   victoriametrics:
     type: prometheus_remote_write
-    inputs: [host, failed_units_metric]
+    inputs: [host, failed_units_metric, failed_unit_names_metric]
     endpoint: https://vm.mouse-lake.ts.net/api/v1/write
     healthcheck:
       enabled: false
@@ -161,3 +186,26 @@ tests:
               assert_eq!(.name, "systemd_failed_units")
               assert_eq!(.tags.host, "n1")
               assert_eq!(.type, "gauge")
+  - name: failed unit names share one tag
+    inputs:
+      - insert_at: failed_unit_names_parse
+        type: log
+        log_fields:
+          host: n1
+          message: '[{"unit":"foo.service","load":"loaded","active":"failed","sub":"failed","description":"Foo"},{"unit":"bar@x.timer","load":"loaded","active":"failed","sub":"failed","description":"Bar"}]'
+    outputs:
+      - extract_from: failed_unit_names_metric
+        conditions:
+          - type: vrl
+            source: |
+              assert_eq!(.name, "systemd_failed_unit_names")
+              assert_eq!(.tags.host, "n1")
+              assert_eq!(.tags.units, "foo.service, bar@x.timer")
+  - name: no failed units sends no names
+    inputs:
+      - insert_at: failed_unit_names_parse
+        type: log
+        log_fields:
+          host: n1
+          message: "[]"
+    no_outputs_from: [failed_unit_names_metric]

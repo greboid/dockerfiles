@@ -710,6 +710,14 @@ func stop(t transaction) error {
 }
 
 func (c component) ready(unit, p string) error {
+	kind, err := property(unit, "Type")
+	if err != nil {
+		return err
+	}
+	if kind == "oneshot" {
+		// It has no main process, and systemctl start reported its result.
+		return c.probeUnit(unit, "0")
+	}
 	expected, err := os.Stat(p)
 	if err != nil {
 		return err

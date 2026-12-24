@@ -1,0 +1,69 @@
+package:
+  name: doas-apk
+  version: 1.0.0
+  epoch: 0
+  description: doas rule and shell alias to run apk as root without a password for the wheel group
+  target-architecture:
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    runtime:
+      - cmd:doas
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release
+      - busybox
+
+pipeline:
+  # doas reads doas.d in byte order and the last match wins, hence zz-.
+  - name: Install the doas rule and alias
+    runs: |
+      install -d -m 750 "${{targets.destdir}}/etc/doas.d"
+      install -m 640 files/zz-apk.conf "${{targets.destdir}}/etc/doas.d/zz-apk.conf"
+      install -Dm644 files/doas-apk.sh "${{targets.destdir}}/etc/profile.d/doas-apk.sh"
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release
+        - busybox
+        - alpine-baselayout
+        - apk-tools
+  pipeline:
+    - name: Rule permits only apk
+      runs: |
+        test -x /sbin/apk
+        test "$(stat -c %a /etc/doas.d)" = 750
+        test "$(stat -c %a /etc/doas.d/zz-apk.conf)" = 640
+        # The build user may not be in wheel, so check against its own group.
+        sed "s/:wheel/:$(id -g)/" /etc/doas.d/zz-apk.conf > /tmp/apk.conf
+        test "$(doas -C /tmp/apk.conf /sbin/apk add foo)" = 'permit nopass'
+        test "$(doas -C /tmp/apk.conf /bin/sh || true)" = deny
+    - name: Alias is set for users but not root
+      runs: |
+        sh -ic 'id() { echo 1000; }; . /etc/profile.d/doas-apk.sh; alias apk' | grep -q 'doas /sbin/apk'
+        ! sh -ic 'id() { echo 0; }; . /etc/profile.d/doas-apk.sh; alias apk' 2>/dev/null | grep -q doas
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

@@ -1,0 +1,70 @@
+package:
+  name: restic-bin
+  version: 0.20.0
+  epoch: 0
+  description: Alpine's build of restic, updated live by osimage-upgrade
+  target-architecture:
+    - x86_64
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      attestation: LICENSE
+      license: BSD-2-Clause
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+      # Tagged, as it also has a restic package.
+      - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
+    packages:
+      - busybox
+      - os-release@packages
+      - restic=0.20.0-r0
+
+pipeline:
+  - name: Copy the binary from the Alpine package
+    runs: install -Dm755 /usr/bin/restic "${{targets.destdir}}/usr/bin/restic"
+  - uses: osimage/live
+    with:
+      executable: usr/bin/restic
+  - uses: license/install
+
+test:
+  environment:
+    contents:
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release
+        - busybox
+  pipeline:
+    - uses: test/paths
+      with:
+        executables: /usr/bin/restic /usr/libexec/restic-bin/restic
+        files: /usr/share/osimage-upgrade/live/restic-bin.json /usr/share/licenses/restic-bin/LICENSE
+    - uses: test/version
+      with:
+        executable: /usr/bin/restic
+        flag: version
+        pattern: "restic ${{package.version}} "
+    - name: Restores what it backed up
+      runs: |
+        export RESTIC_REPOSITORY=/tmp/repo RESTIC_PASSWORD=test RESTIC_CACHE_DIR=/tmp/cache
+        mkdir /tmp/data && echo hello > /tmp/data/file
+        restic init
+        restic backup /tmp/data
+        restic check
+        restic dump latest /tmp/data/file | grep -qx hello
+
+update:
+  enabled: false
+  exclude-reason: package.version follows the Alpine restic pin
+  version-from-apk: restic

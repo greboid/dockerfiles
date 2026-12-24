@@ -1,7 +1,7 @@
 package:
   name: osimage-config
   version: 2.0.0
-  epoch: 8
+  epoch: 13
   description: OS configuration for osimage bootc images (site policy and baked systemd enablement)
   target-architecture:
     - x86_64
@@ -12,6 +12,8 @@ package:
   dependencies:
     replaces:
       - alpine-baselayout
+      # Shipped /etc/motd up to 1.0.0-r4
+      - osimage-access
     runtime:
       - busybox-binsh=1.38.0-r13
 
@@ -95,6 +97,7 @@ pipeline:
       head -n 1 "$resolv" | grep -q '^#.*systemd-resolved'
       test "$(grep '^nameserver ' "$resolv")" = 'nameserver 127.0.0.53'
       test "$(cat "${{targets.destdir}}/usr/lib/osimage/etc-seed/hostname")" = osimage
+      test -s "${{targets.destdir}}/etc/motd"
       ! grep -q '/etc/hostname' "${{targets.destdir}}/usr/lib/tmpfiles.d/osimage.conf"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.login1.service")" = /usr/lib/systemd/system/systemd-logind.service
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.hostname1.service")" = /usr/lib/systemd/system/systemd-hostnamed.service
@@ -102,8 +105,6 @@ pipeline:
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/autovt@.service")" = "/usr/lib/systemd/system/getty@.service"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/systemd-networkd.service")" = "/usr/lib/systemd/system/systemd-networkd.service"
       grep -q '^IPv6AcceptRA=yes$' "${{targets.destdir}}/usr/lib/systemd/network/80-dhcp.network"
-      grep -qx 'MaxRetentionSec=7day' "${{targets.destdir}}/usr/lib/systemd/journald.conf.d/10-osimage.conf"
-      grep -qx 'Storage=persistent' "${{targets.destdir}}/usr/lib/systemd/journald.conf.d/10-osimage.conf"
 
 test:
   environment:

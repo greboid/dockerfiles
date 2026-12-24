@@ -17,8 +17,8 @@ contents:
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
     - vector-bin=0.62.0-r2
-    - vector-config=1.0.0-r22
-    - vector-config-common=1.0.0-r22
+    - vector-config=1.0.0-r23
+    - vector-config-common=1.0.0-r23
 
 accounts:
   run-as: 65532:65532

@@ -1,0 +1,19 @@
+[Unit]
+Description=Block forwarding between external interfaces and unsolicited UDP
+DefaultDependencies=no
+# The installer image has no nft
+ConditionFileIsExecutable=/usr/sbin/nft
+# tmpfiles-setup creates the link firewall.nft resolves through
+After=local-fs.target systemd-modules-load.service systemd-tmpfiles-setup.service
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/osimage/firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/osimage/firewall.nft
+
+[Install]
+WantedBy=multi-user.target

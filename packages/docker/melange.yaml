@@ -1,7 +1,7 @@
 package:
   name: docker
   version: 29.10.2
-  epoch: 7
+  epoch: 9
   description: Docker Engine and CLI
   target-architecture:
     - x86_64
@@ -89,7 +89,8 @@ subpackages:
     dependencies:
       runtime:
         - ca-certificates-bundle
-        - containerd=2.4.3-r0
+        - containerd=2.4.4-r0
+        - docker-config
         - iptables=1.8.13-r0
         - tini-static=0.19.0-r3
     pipeline:
@@ -98,7 +99,6 @@ subpackages:
           for f in dockerd docker-proxy docker-init; do
             mv "${{targets.destdir}}/usr/bin/$f" "${{targets.subpkgdir}}/usr/bin/"
           done
-          install -Dm644 files/daemon.json "${{targets.subpkgdir}}/etc/docker/daemon.json"
           mkdir -p "${{targets.subpkgdir}}/usr/lib"
           mv "${{targets.destdir}}/usr/lib/systemd" "${{targets.subpkgdir}}/usr/lib/"
           rmdir "${{targets.destdir}}/usr/lib"
@@ -111,7 +111,6 @@ subpackages:
         with:
           executable: usr/bin/dockerd usr/bin/docker-proxy
           units: docker.socket docker.service
-          configs: etc/docker/daemon.json
           check: --version
   - name: docker-cli
     description: Docker CLI
@@ -160,14 +159,6 @@ test:
       runs: |
         printf '{"extensions":{"enable":["org.mobyproject.jobs.v0"]}}' > /tmp/daemon.json
         dockerd --validate --config-file /tmp/daemon.json 2>&1 | grep -qx 'configuration OK'
-    - name: daemon.json enables runcage, jobs and live-restore
-      runs: |
-        c=/usr/libexec/docker-engine/daemon.json
-        dockerd --validate --config-file "$c" 2>&1 | grep -qx 'configuration OK'
-        grep -q '"runcage": { "path": "/usr/bin/runcage" }' "$c"
-        grep -q '"live-restore": true' "$c"
-        test "$(readlink /etc/docker/daemon.json)" = /run/osimage-upgrade/docker-engine/dir/daemon.json
-        grep -q '"configs":\["usr/libexec/docker-engine/daemon.json"\]' /usr/share/osimage-upgrade/live/docker-engine.json
     - name: docker-engine enables the socket and service
       runs: |
         test "$(readlink /etc/systemd/system/multi-user.target.wants/docker.service)" = /usr/lib/systemd/system/docker.service

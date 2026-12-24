@@ -96,6 +96,17 @@ func TestRebootReasonDeferred(t *testing.T) {
 	}
 }
 
+func TestRebootReasonDeferredPackages(t *testing.T) {
+	db := func(name, v string) []byte {
+		return []byte("P:" + name + "\nV:" + v + "\nC:" + v + "\nF:usr/bin\nR:" + name + "\nZ:Q1" + v + "=\n\n")
+	}
+	for _, name := range deferredPackages {
+		if got, pending := rebootReason(db(name, "2"), db(name, "1"), nil); got != "" || !pending {
+			t.Errorf("%s: got %q, pending %v", name, got, pending)
+		}
+	}
+}
+
 func TestRebootReasonIgnoresVar(t *testing.T) {
 	files := "F:usr/bin\nR:dbus-daemon\na:0:0:0755\nZ:Q1aaa=\n"
 	sbom := func(v string) string {

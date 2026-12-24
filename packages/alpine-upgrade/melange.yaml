@@ -1,0 +1,76 @@
+package:
+  name: alpine-upgrade
+  version: 1.1.0
+  epoch: 0
+  description: Daily unattended apk upgrade for plain Alpine hosts running systemd, restarting drover and rebooting if needed
+  target-architecture:
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    runtime:
+      - apk-tools
+      - busybox
+      - systemd
+      # The timer uses Europe/London
+      - tzdata
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release
+      - busybox
+
+pipeline:
+  - name: Install the script and units
+    runs: |
+      d="${{targets.destdir}}"
+      install -Dm 0755 alpine-upgrade "$d/usr/bin/alpine-upgrade"
+      install -Dm 0755 restart-drover "$d/usr/libexec/alpine-upgrade/restart-drover"
+      mkdir -p "$d/etc/apk/commit_hooks.d"
+      ln -s /usr/libexec/alpine-upgrade/restart-drover "$d/etc/apk/commit_hooks.d/restart-drover"
+      install -Dm 0644 alpine-upgrade.service "$d/usr/lib/systemd/system/alpine-upgrade.service"
+      install -Dm 0644 alpine-upgrade.timer "$d/usr/lib/systemd/system/alpine-upgrade.timer"
+      install -Dm 0644 alpine-upgrade.preset "$d/usr/lib/systemd/system-preset/10-alpine-upgrade.preset"
+      mkdir -p "$d/etc/systemd/system/timers.target.wants"
+      ln -s /usr/lib/systemd/system/alpine-upgrade.timer "$d/etc/systemd/system/timers.target.wants/alpine-upgrade.timer"
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-6165ee59.rsa.pub
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        - os-release
+        - busybox
+  pipeline:
+    - name: Units are installed and the timer is enabled
+      runs: |
+        test "$(readlink /etc/systemd/system/timers.target.wants/alpine-upgrade.timer)" = /usr/lib/systemd/system/alpine-upgrade.timer
+        grep -qx 'ExecStart=/usr/bin/alpine-upgrade' /usr/lib/systemd/system/alpine-upgrade.service
+        grep -qx 'OnCalendar=\*-\*-\* 03:30:00 Europe/London' /usr/lib/systemd/system/alpine-upgrade.timer
+        test -f /usr/share/zoneinfo/Europe/London
+    - name: Restarts drover after any apk transaction
+      runs: |
+        test "$(readlink /etc/apk/commit_hooks.d/restart-drover)" = /usr/libexec/alpine-upgrade/restart-drover
+        test -x /usr/libexec/alpine-upgrade/restart-drover
+    - name: Reboots only when needed
+      runs: sh ./test.sh
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

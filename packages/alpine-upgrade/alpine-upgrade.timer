@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Alpine package upgrade
+
+[Timer]
+# After the 01:00-03:00 jobs, before the osimage nodes reboot and backups are pruned.
+OnCalendar=*-*-* 03:30:00 Europe/London
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target
