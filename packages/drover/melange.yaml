@@ -1,6 +1,6 @@
 package:
   name: drover
-  version: 0.0.77
+  version: 0.0.80
   epoch: 0
   description: Moves singleton Docker Compose projects between hosts
   target-architecture:
@@ -37,8 +37,8 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 9988ca6c70e8e3b7e933428716251764fd0db30d
-      repository: https://git.mouse-lake.ts.net/private/drover
+      expected-commit: 2d347a1c00b69c97d242466b564bf5490262c28e
+      repository: https://git.mouse-lake.ts.net/greboid/drover
       tag: v${{package.version}}
   - uses: go/build
     with:
@@ -54,6 +54,8 @@ pipeline:
       mkdir -p "$destdir/usr/libexec/drover"
       printf 'protocol=1\nstate=%s\n' "$state_format" > "$destdir/usr/libexec/drover/live-abi"
       install -Dm644 deploy/systemd/drover.service "${{targets.destdir}}/usr/lib/systemd/system/drover.service"
+      # In the unit because live updates do not track new drop-ins. systemd reads %% as %.
+      sed -i '/^EnvironmentFile=/i Environment="DROVER_DNS_RRCLONE=(A,AAAA) $%%s.g5d.link"' "$destdir/usr/lib/systemd/system/drover.service"
       install -Dm644 deploy/systemd/drover-plugin.service "${{targets.destdir}}/usr/lib/systemd/system/drover-plugin.service"
       mkdir -p "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants"
       ln -s /usr/lib/systemd/system/drover.service "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/drover.service"
@@ -97,6 +99,7 @@ test:
       runs: |
         grep -qx 'ExecStart=/usr/bin/drover daemon' /usr/lib/systemd/system/drover.service
         grep -qx 'EnvironmentFile=-/var/drover/drover.env' /usr/lib/systemd/system/drover.service
+        grep -qxF 'Environment="DROVER_DNS_RRCLONE=(A,AAAA) $%%s.g5d.link"' /usr/lib/systemd/system/drover.service
         test "$(readlink /etc/systemd/system/multi-user.target.wants/drover.service)" = /usr/lib/systemd/system/drover.service
         grep -qx 'ExecStart=/usr/bin/drover plugin' /usr/lib/systemd/system/drover-plugin.service
     - name: Site config is live-updatable through /etc
@@ -109,6 +112,6 @@ test:
 update:
   enabled: true
   forgejo:
-    identifier: private/drover
+    identifier: greboid/drover
     strip-prefix: v
     use-tag: true

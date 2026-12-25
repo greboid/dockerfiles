@@ -1,7 +1,7 @@
 package:
   name: osimage-kernel
   version: 7.3.10
-  epoch: 1
+  epoch: 2
   description: Alpine linux-stable kernel repacked into the bootc /usr/lib/modules layout, trimmed for headless servers
   target-architecture:
     - x86_64
@@ -32,7 +32,7 @@ environment:
       - kmod=34.4-r0
       - dracut=113-r15@packages
       - bootc=1.17.6-r6
-      - systemd=262.2-r13
+      - systemd=263-r0
       - lsblk=2.42.4-r3
       - findmnt=2.42.4-r3
       - util-linux-login=2.42.4-r3

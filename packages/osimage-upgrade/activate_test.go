@@ -56,19 +56,23 @@ func newLiveHost(t *testing.T) *liveHost {
 		_, err := io.WriteString(out, s)
 		return err
 	})
-	swap(t, &systemctl, func(args ...string) error {
-		h.calls = append(h.calls, strings.Join(args, " "))
-		if args[0] == "start" && h.failStart {
+	swap(t, &reload, func() error {
+		h.calls = append(h.calls, "daemon-reload")
+		return nil
+	})
+	swap(t, &job, func(kind, unit string) error {
+		h.calls = append(h.calls, kind+" "+unit)
+		if kind == "start" && h.failStart {
 			h.failStart = false
 			return errors.New("start failed")
 		}
 		return nil
 	})
-	swap(t, &property, func(_, key string) (string, error) {
+	swap(t, &inspect, func(string) (unitState, error) {
 		if h.oneshot {
-			return map[string]string{"ActiveState": "active", "Result": "success", "MainPID": "0", "Type": "oneshot"}[key], nil
+			return unitState{active: "active", result: "success", pid: "0", kind: "oneshot"}, nil
 		}
-		return map[string]string{"ActiveState": "active", "Result": "success", "MainPID": "self"}[key], nil
+		return unitState{active: "active", result: "success", pid: "self"}, nil
 	})
 	id := fmt.Sprintf(`{"depl_id":"%s","finalization_locked":false}`, strings.Repeat("a", 128))
 	h.write(marker, id)

@@ -172,7 +172,7 @@ func upgrade(args []string) error {
 	}
 	if o.reboot {
 		fmt.Println("== rebooting into staged deployment")
-		return execv("systemctl", "reboot")
+		return reboot()
 	}
 	if len(liveAfterStaging) > 0 {
 		var errs []error
@@ -279,10 +279,15 @@ func detachable(args []string) (string, bool) {
 	return "", false
 }
 
+func describe(args []string) string {
+	return "osimage-upgrade " + strings.Join(args, " ")
+}
+
+// detachArgs is for systemd releases that runTransient does not support.
 func detachArgs(self, unit string, args []string) []string {
 	return append([]string{
 		"--unit=" + unit,
-		"--description=osimage-upgrade " + strings.Join(args, " "),
+		"--description=" + describe(args),
 		"--wait", "--pipe", "--quiet", "--collect", "--service-type=exec",
 		"--setenv=" + detachedEnv + "=1",
 		"--", self,
@@ -297,6 +302,9 @@ func detach(unit string, args []string) error {
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "== running in %s; it continues if this session ends\n", unit)
+	if started, err := runTransient(self, unit, args); started {
+		return err
+	}
 	return execv("systemd-run", detachArgs(self, unit, args)...)
 }
 

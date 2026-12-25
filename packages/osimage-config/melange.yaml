@@ -1,7 +1,7 @@
 package:
   name: osimage-config
   version: 2.0.0
-  epoch: 13
+  epoch: 14
   description: OS configuration for osimage bootc images (site policy and baked systemd enablement)
   target-architecture:
     - x86_64
@@ -16,6 +16,8 @@ package:
       - osimage-access
     runtime:
       - busybox-binsh=1.38.0-r13
+      # Ships 80-dhcp.network since r1
+      - osimage-host-config>=1.0.0-r1
 
 environment:
   contents:
@@ -104,7 +106,6 @@ pipeline:
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/dbus-org.freedesktop.timedate1.service")" = /usr/lib/systemd/system/systemd-timedated.service
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/autovt@.service")" = "/usr/lib/systemd/system/getty@.service"
       test "$(readlink "${{targets.destdir}}/etc/systemd/system/multi-user.target.wants/systemd-networkd.service")" = "/usr/lib/systemd/system/systemd-networkd.service"
-      grep -q '^IPv6AcceptRA=yes$' "${{targets.destdir}}/usr/lib/systemd/network/80-dhcp.network"
 
 test:
   environment:

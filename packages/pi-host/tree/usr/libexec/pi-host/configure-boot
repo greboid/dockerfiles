@@ -1,0 +1,32 @@
+#!/bin/sh
+# Adds the kernel options systemd and Docker need, leaving anything unexpected alone.
+set -eu
+f=${1:-/boot/cmdline.txt}
+init=init=/usr/lib/systemd/systemd
+
+skip() {
+	echo "pi-host: $f not changed: $1. Before rebooting, make sure it has: $init cgroup_enable=memory" >&2
+	exit 0
+}
+
+[ -f "$f" ] || skip "not found"
+[ "$(grep -c . "$f")" = 1 ] || skip "expected one line"
+line=$(tr -d '\r' < "$f")
+case " $line " in *" root="*) ;; *) skip "no root= option" ;; esac
+case " $line " in
+	*" $init "*) ;;
+	*" init="*) skip "it sets another init" ;;
+esac
+
+new=$line
+for o in "$init" cgroup_enable=memory; do
+	case " $new " in *" $o "*) ;; *) new="$new $o" ;; esac
+done
+[ "$new" != "$line" ] || exit 0
+
+cp "$f" "$f.bak"
+printf '%s\n' "$new" > "$f.new"
+sync
+mv "$f.new" "$f"
+sync
+echo "pi-host: updated $f, previous version in $f.bak"

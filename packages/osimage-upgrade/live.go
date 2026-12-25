@@ -597,7 +597,7 @@ func (c component) installUnits(bin string) error {
 		}
 	}
 	// Reload even when nothing changed, as an interrupted run may not have.
-	return systemctl("daemon-reload")
+	return reload()
 }
 
 func fileHash(p string) (string, error) {
@@ -647,18 +647,6 @@ func (c component) link(name, target string) error {
 	return os.Rename(pending, filepath.Join(c.run(), name))
 }
 
-// systemctl and property are replaced by tests.
-var systemctl = func(args ...string) error {
-	c := exec.Command("systemctl", args...)
-	c.Stderr = os.Stderr
-	c.Stdout = os.Stdout
-	return c.Run()
-}
-var property = func(unit, key string) (string, error) {
-	b, err := exec.Command("systemctl", "show", "--value", "--property="+key, unit).Output()
-	return strings.TrimSpace(string(b)), err
-}
-
 type transaction struct {
 	Previous string
 	Units    []string
@@ -671,16 +659,16 @@ func (c component) snapshot() (transaction, error) {
 		return t, err
 	}
 	for _, u := range c.units {
-		s, err := property(u, "ActiveState")
+		s, err := inspect(u)
 		if err != nil {
 			return t, err
 		}
-		switch s {
+		switch s.active {
 		case "active":
 			t.Units = append(t.Units, u)
 		case "inactive":
 		default:
-			return t, fmt.Errorf("%s is %s; retry when settled", u, s)
+			return t, fmt.Errorf("%s is %s; retry when settled", u, s.active)
 		}
 	}
 	return t, nil
@@ -702,7 +690,7 @@ func stopOrder(units []string) []string {
 
 func stop(t transaction) error {
 	for _, v := range stopOrder(t.Units) {
-		if err := systemctl("stop", v); err != nil {
+		if err := job("stop", v); err != nil {
 			return err
 		}
 	}
@@ -710,12 +698,12 @@ func stop(t transaction) error {
 }
 
 func (c component) ready(unit, p string) error {
-	kind, err := property(unit, "Type")
+	s, err := inspect(unit)
 	if err != nil {
 		return err
 	}
-	if kind == "oneshot" {
-		// It has no main process, and systemctl start reported its result.
+	if s.kind == "oneshot" {
+		// It has no main process, and its start job reported its result.
 		return c.probeUnit(unit, "0")
 	}
 	expected, err := os.Stat(p)
@@ -726,15 +714,17 @@ func (c component) ready(unit, p string) error {
 		// The unit runs another package's executable; only probe it.
 		expected = nil
 	}
+	// Polled because systemd does not report when a launcher executes the real
+	// binary, or when the probe would succeed.
 	var last error
 	for deadline := time.Now().Add(60 * time.Second); time.Now().Before(deadline); time.Sleep(250 * time.Millisecond) {
-		pid, err := property(unit, "MainPID")
+		s, err := inspect(unit)
 		if err != nil {
 			return err
 		}
-		actual, err := os.Stat("/proc/" + pid + "/exe")
+		actual, err := os.Stat("/proc/" + s.pid + "/exe")
 		if err == nil && (expected == nil || os.SameFile(actual, expected)) {
-			if last = c.probeUnit(unit, pid); last == nil {
+			if last = c.probeUnit(unit, s.pid); last == nil {
 				return nil
 			}
 		} else {
@@ -745,7 +735,7 @@ func (c component) ready(unit, p string) error {
 }
 func (c component) start(t transaction, p string) error {
 	for _, u := range t.Units {
-		if err := systemctl("start", u); err != nil {
+		if err := job("start", u); err != nil {
 			return err
 		}
 		if strings.HasSuffix(u, ".socket") {
@@ -896,13 +886,13 @@ func (c component) activate() error {
 		// A systemd stop job can finish after TimeoutStopSec killed an in-flight
 		// operation. Restore the previous generation if shutdown was unclean.
 		for _, unit := range t.Units {
-			var result string
-			result, err = property(unit, "Result")
+			var s unitState
+			s, err = inspect(unit)
 			if err != nil {
 				break
 			}
-			if result != "success" {
-				err = fmt.Errorf("%s stopped with result %s", unit, result)
+			if s.result != "success" {
+				err = fmt.Errorf("%s stopped with result %s", unit, s.result)
 				break
 			}
 		}

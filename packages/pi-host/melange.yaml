@@ -1,0 +1,164 @@
+package:
+  name: pi-host
+  version: 1.1.0
+  epoch: 0
+  description: Packages and configuration of the Raspberry Pi host, which runs plain Alpine
+  target-architecture:
+    - aarch64
+  copyright:
+    - paths:
+        - "*"
+      license: MIT
+  dependencies:
+    # Unpinned: alpine-upgrade keeps them current
+    runtime:
+      - alpine-baselayout
+      - alpine-keys
+      - alpine-release
+      - apk-tools
+      - busybox
+      - busybox-binsh
+      - ca-certificates
+      - linux-pam-systemd
+      - musl-utils
+      - osimage-dbus
+      - shadow
+      - systemd
+      - tzdata
+      # Boot
+      - linux-rpi
+      - mkinitfs
+      - raspberrypi-bootloader
+      - raspberrypi-utils
+      # Shared with the osimage images
+      - "!doas"
+      - doas-pam
+      - docker
+      - docker-cli-compose
+      - docker-config
+      - drover
+      - nftables
+      - osimage-access
+      - osimage-firewall
+      - osimage-host-config>=1.0.0-r1
+      - pam-rssh
+      - restic-bin
+      - runcage
+      - tailscale
+      - vector-config-journald
+      # Plain Alpine only
+      - alpine-upgrade
+      - doas-apk
+      # Tools
+      - age
+      - bash
+      - bash-completion
+      - curl
+      - dosfstools
+      - e2fsprogs
+      - e2fsprogs-extra
+      - ethtool
+      - git
+      - iproute2
+      - lm-sensors
+      - lsblk
+      - nano
+      - openssh-client-default
+      - rsync
+      - sfdisk
+      - tar
+      - usbutils
+      - zstd
+  # systemd-sysusers.service only runs when /usr is newer than /etc/.updated
+  scriptlets:
+    post-install: |
+      #!/bin/sh
+      # docker's own script allocates any free ID
+      gid=$(getent group docker | cut -d: -f3)
+      if [ -n "$gid" ] && [ "$gid" != 990 ]; then groupmod -g 990 docker; fi
+      systemd-sysusers pi-host.conf
+      # Not preset-all, which also enables nftables.service and vector.service
+      systemctl enable systemd-networkd systemd-resolved systemd-timesyncd getty@tty1 docker
+      /usr/libexec/pi-host/configure-boot
+    post-upgrade: |
+      #!/bin/sh
+      systemd-sysusers pi-host.conf
+
+environment:
+  contents:
+    keyring:
+      - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+    repositories:
+      - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+      - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+    packages:
+      - os-release
+      - busybox
+
+pipeline:
+  - name: Install the configuration tree
+    runs: |
+      cp -a tree/. "${{targets.destdir}}/"
+      w="${{targets.destdir}}/usr/lib/systemd/system/docker.service.wants"
+      mkdir -p "$w"
+      ln -s ../pi-host-runcage-key.service "$w/pi-host-runcage-key.service"
+
+test:
+  environment:
+    contents:
+      keyring:
+        - https://alpinelinux.org/keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+      repositories:
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+        - https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+        - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
+      packages:
+        # Otherwise the solver may pick another libudev first
+        - systemd
+  pipeline:
+    - name: Accounts are created with the IDs the stacks use
+      runs: |
+        mkdir /tmp/root /tmp/root/etc
+        cp /etc/group /etc/passwd /tmp/root/etc/
+        systemd-sysusers --root=/tmp/root --replace=/usr/lib/sysusers.d/pi-host.conf - < /usr/lib/sysusers.d/pi-host.conf
+        grep -q '^greboid:x:1001:1001:' /tmp/root/etc/passwd
+        grep -q '^zigbee:x:986:' /tmp/root/etc/group
+        grep -q '^systemd-journal:.*greboid' /tmp/root/etc/group
+    - name: Network and udev files are valid
+      runs: |
+        test -f /usr/lib/systemd/network/80-dhcp.network
+        udevadm verify --resolve-names=never /usr/lib/udev/rules.d/70-zigbee.rules
+    # dbus fails to start if it cannot open /dev/null
+    - name: Device permissions are fixed before services start
+      runs: grep -qx 'z /dev/null 0666 - - -' /usr/lib/tmpfiles.d/pi-host.conf
+    - name: Kernel options are added once and only to a normal cmdline.txt
+      runs: |
+        c=/usr/libexec/pi-host/configure-boot
+        f=/tmp/cmdline.txt
+        opts='init=/usr/lib/systemd/systemd cgroup_enable=memory'
+        check() {
+          printf "$1" > $f
+          rm -f $f.bak
+          $c $f
+          printf "$2" | cmp - $f
+        }
+        check 'root=UUID=x quiet\n' "root=UUID=x quiet $opts\n"
+        test "$(cat $f.bak)" = 'root=UUID=x quiet'
+        check 'root=UUID=x quiet' "root=UUID=x quiet $opts\n"
+        check "root=UUID=x cgroup_enable=memory\n" "root=UUID=x cgroup_enable=memory init=/usr/lib/systemd/systemd\n"
+        for same in "root=UUID=x $opts quiet\n" 'quiet\n' 'root=x init=/bin/sh\n' 'root=x\nquiet\n' ''; do
+          check "$same" "$same"
+          test ! -e $f.bak
+        done
+        $c /tmp/missing
+        test ! -e /tmp/missing
+    - name: The runcage key is created before Docker starts
+      runs: |
+        test -f /usr/lib/systemd/system/docker.service.wants/pi-host-runcage-key.service
+        test -x /usr/bin/runcage
+    - name: No SSH server is pulled in
+      runs: test ! -e /usr/sbin/sshd
+
+update:
+  enabled: false
+  exclude-reason: no upstream to track; version is internal to this repository

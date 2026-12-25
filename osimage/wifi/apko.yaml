@@ -11,7 +11,7 @@ contents:
     - https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
-    - osimage-baselayout=1.0.0-r9
+    - osimage-baselayout=1.0.0-r10
     - busybox-binsh=1.38.0-r13
     - ssl_client=1.38.0-r13
     - musl=1.2.6-r7
@@ -20,22 +20,22 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - systemd=262.2-r13
-    - systemd-boot=262.2-r13@packages
-    - systemd-efistub=262.2-r13@packages
+    - systemd=263-r0
+    - systemd-boot=263-r0@packages
+    - systemd-efistub=263-r0@packages
     - bootc=1.17.6-r6
     - podman=6.2.1-r0
-    - osimage-upgrade=1.0.0-r53
+    - osimage-upgrade=1.0.0-r54
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
-    - osimage-kernel=7.3.10-r1
-    - osimage-kernel-initramfs=7.3.10-r1
+    - osimage-kernel=7.3.10-r2
+    - osimage-kernel-initramfs=7.3.10-r2
     - linux-firmware-none=20261124-r0
     - osimage-wifi=1.0.0-r3
-    - osimage-config=2.0.0-r13
+    - osimage-config=2.0.0-r14
     - osimage-firewall=1.0.0-r0
-    - osimage-host-config=1.0.0-r0
-    - osimage-boot=1.0.0-r8
+    - osimage-host-config=1.0.0-r1
+    - osimage-boot=1.0.0-r9
     - osimage-access=1.0.0-r6
     - e2fsprogs=1.47.4-r0
     - agetty=2.42.4-r3
@@ -46,7 +46,7 @@ contents:
     - fstrim=2.42.4-r3
     - qemu-guest-agent=11.1.4-r0
     - qemu-guest-agent-systemd=1.0.0-r6
-    - osimage-dbus=1.16.4-r9
+    - osimage-dbus=1.16.4-r11
     - erofs-utils=1.9.4-r1
     - tailscale=1.106.7-r0@packages
     - docker=29.10.2-r9@packages
@@ -65,7 +65,7 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.77-r0@packages
+    - drover=0.0.80-r0@packages
     - restic-bin=0.20.0-r0@packages
     - runcage=0.4.1-r12
     - vector=0.62.0-r1

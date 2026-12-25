@@ -1,8 +1,8 @@
 package:
   name: osimage-host-config
   version: 1.0.0
-  epoch: 0
-  description: Host settings shared by osimage images and plain Alpine hosts (journald, resolved, watchdog, panic)
+  epoch: 1
+  description: Host settings shared by osimage images and plain Alpine hosts (DHCP, forwarding, journald, resolved, watchdog, panic)
   target-architecture:
     - x86_64
     - aarch64
@@ -11,7 +11,7 @@ package:
         - "*"
       license: MIT
   dependencies:
-    # Shipped these files up to osimage-config 2.0.0-r11 and osimage-boot 1.0.0-r7
+    # Shipped these files up to osimage-config 2.0.0-r13 and osimage-boot 1.0.0-r7
     replaces:
       - osimage-config
       - osimage-boot
@@ -60,6 +60,10 @@ test:
         grep -qx 'MulticastDNS=no' /usr/lib/systemd/resolved.conf.d/10-osimage.conf
         grep -qx 'RuntimeWatchdogSec=30s' /usr/lib/systemd/system.conf.d/10-osimage-watchdog.conf
         grep -qx 'kernel.panic = 10' /usr/lib/sysctl.d/50-osimage-panic.conf
+        grep -qx 'net.ipv4.ip_forward = 1' /usr/lib/sysctl.d/00-0-osimage-forwarding.conf
+        grep -qx 'net.ipv6.conf.all.forwarding = 1' /usr/lib/sysctl.d/00-0-osimage-forwarding.conf
+        grep -qx 'DHCP=yes' /usr/lib/systemd/network/80-dhcp.network
+        grep -qx 'IPv6AcceptRA=yes' /usr/lib/systemd/network/80-dhcp.network
 
 update:
   enabled: false

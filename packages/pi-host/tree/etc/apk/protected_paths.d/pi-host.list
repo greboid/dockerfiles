@@ -1,0 +1,6 @@
+-etc/doas.d
+-etc/docker
+-etc/drover
+-etc/osimage
+-etc/pam.d/doas
+-etc/vector

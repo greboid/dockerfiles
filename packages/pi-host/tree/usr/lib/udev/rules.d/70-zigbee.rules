@@ -1,0 +1,1 @@
+SUBSYSTEM=="tty", ENV{ID_USB_DRIVER}=="cp210x", ENV{ID_SERIAL}=="Silicon_Labs_Sonoff_Zigbee_3.0_USB_Dongle_Plus_0001", GROUP="zigbee", MODE="0660"

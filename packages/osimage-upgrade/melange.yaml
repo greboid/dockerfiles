@@ -1,7 +1,7 @@
 package:
   name: osimage-upgrade
   version: 1.0.0
-  epoch: 53
+  epoch: 54
   description: osimage upgrade tooling (bootc upgrade with explicit composefs finalize)
   target-architecture:
     - x86_64
@@ -42,6 +42,7 @@ pipeline:
       install -Dm 0644 osimage-upgrade.preset "${{targets.destdir}}/usr/lib/systemd/system-preset/10-osimage-upgrade.preset"
       mkdir -p "${{targets.destdir}}/etc/systemd/system/timers.target.wants"
       ln -s /usr/lib/systemd/system/osimage-upgrade.timer "${{targets.destdir}}/etc/systemd/system/timers.target.wants/osimage-upgrade.timer"
+  - uses: go/credits
   # No units: the service is a oneshot that may be the one activating.
   - uses: osimage/live
     with:

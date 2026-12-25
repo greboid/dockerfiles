@@ -1,0 +1,11 @@
+[Unit]
+Description=Create the runcage age identity on first boot
+ConditionPathExists=!/etc/credstore.encrypted/age-key
+ConditionPathExists=!/etc/credstore/age-key
+Wants=systemd-creds.socket
+After=systemd-creds.socket
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/runcage key add
