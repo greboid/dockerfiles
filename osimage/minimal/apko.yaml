@@ -24,7 +24,7 @@ contents:
     - systemd-efistub=263-r0@packages
     - bootc=1.17.6-r6@packages
     - podman=6.2.1-r0
-    - osimage-upgrade=1.0.0-r54@packages
+    - osimage-upgrade=1.0.0-r55@packages
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
     - osimage-kernel=7.3.10-r2@packages

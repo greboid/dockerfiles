@@ -1,7 +1,7 @@
 package:
   name: osimage-upgrade
   version: 1.0.0
-  epoch: 54
+  epoch: 55
   description: osimage upgrade tooling (bootc upgrade with explicit composefs finalize)
   target-architecture:
     - x86_64
@@ -75,6 +75,7 @@ test:
         /usr/bin/osimage-upgrade --help | grep -q -- '--apply'
         test "$(readlink /usr/bin/upgrade)" = osimage-upgrade
         grep -q '^ExecStart=/usr/bin/osimage-upgrade --scheduled$' /usr/lib/systemd/system/osimage-upgrade.service
+        grep -qx 'Restart=on-failure' /usr/lib/systemd/system/osimage-upgrade.service
         grep -q '^OnCalendar=\*-\*-\* 04:00:00$' /usr/lib/systemd/system/osimage-upgrade.timer
         grep -q '^RandomizedDelaySec=20min$' /usr/lib/systemd/system/osimage-upgrade.timer
         grep -qx 'disable bootc-fetch-apply-updates.timer' /usr/lib/systemd/system-preset/10-osimage-upgrade.preset

@@ -13,7 +13,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - victorialogs=1.56.0-r6
+    - victorialogs=1.57.0-r0
     - healthprobe=0.1.0-r4
 
 accounts:

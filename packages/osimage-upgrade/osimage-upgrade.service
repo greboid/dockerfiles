@@ -2,7 +2,14 @@
 Description=Apply the scheduled osimage upgrade policy
 Wants=network-online.target
 After=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=6
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/osimage-upgrade --scheduled
+# Retry delays grow from 1min to 30min, until StartLimitBurst is reached.
+Restart=on-failure
+RestartSec=1min
+RestartSteps=4
+RestartMaxDelaySec=30min

@@ -1,7 +1,7 @@
 package:
   name: victorialogs
-  version: 1.56.0
-  epoch: 6
+  version: 1.57.0
+  epoch: 0
   description: Fast and easy-to-use database for logs (single-node)
   target-architecture:
     - x86_64
@@ -37,7 +37,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 99ed97d1bf195663bf712cd2b61dd7d4845aa394
+      expected-commit: 0df6f2010a95c35d879a5d4a0854dd808a5f6010
       repository: https://github.com/VictoriaMetrics/VictoriaLogs
       tag: v${{package.version}}
   - uses: go/build
