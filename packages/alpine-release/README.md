@@ -12,6 +12,39 @@
    file's pins resolve in the new release, so repos migrate in dependency
    order as their packages are published.
 
+## Restoring Forgejo
+
+Needs an x86_64 host with docker or podman, a copy of `servers/stacks` and the
+credentials of the restic repository.
+
+1. Pull the images from their GHCR mirrors under the names the stacks use:
+
+   ```sh
+   ./restore-images.sh stacks/git stacks/backups
+   ```
+
+2. Fetch the latest dump:
+
+   ```sh
+   dir=/backups/staging/git-forgejo-1_git_forgejo-dumps__dumps/dumps
+   restic restore "latest:$dir" --path "$dir" --target .
+   ```
+
+3. Restore it into new volumes for the `git` stack:
+
+   ```sh
+   ./restore-forgejo.sh stacks/git forgejo-dump.tar
+   ```
+
+   This leaves Forgejo running without outbound access. Check the data before
+   going on: once it has access it pushes to its mirrors, and an old dump would
+   overwrite newer commits on GitHub.
+4. Make sure the old instance is off, run `./restore-forgejo.sh --finish` and
+   start the stack.
+
+The dump has no packages, so the registry is empty afterwards. Its signing keys
+are kept.
+
 ## Starting from an empty instance
 
 `bootstrap.sh` builds what a stack in `servers/stacks` runs, its runner's job image
@@ -20,13 +53,8 @@ in `release.yaml`. depbot reads the images from the stack and plans the packages
 from them, so there is no list to maintain. Images from outside the `containers`
 organisation are not built.
 
-Forgejo must already be running with its repositories restored. While it is down,
-pull its images from their GHCR mirrors under the names the stacks use, with a
-copy of `servers/stacks`:
-
-```sh
-./restore-images.sh stacks/git stacks/backups
-```
+Forgejo must already be running with its repositories restored, see
+[Restoring Forgejo](#restoring-forgejo).
 
 This repository is also in https://github.com/greboid/dockerfiles, under `packages`.
 

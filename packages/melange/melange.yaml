@@ -1,8 +1,8 @@
 package:
   name: melange
-  version: 0.61.1
-  epoch: 43
-  description: APK package builder (source-built v0.61.1, org patch set)
+  version: 0.67.0
+  epoch: 0
+  description: APK package builder (source-built v0.67.0, org patch set)
   target-architecture:
     - x86_64
     - aarch64
@@ -38,7 +38,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: d062cf25ce373bf8045d79b9897878ab207d8d36
+      expected-commit: edd0a22b4882be08f8e865f31c89e889193310ff
       repository: https://github.com/chainguard-dev/melange
       tag: v${{package.version}}
   - name: Add org-only files to the source tree
@@ -56,17 +56,21 @@ pipeline:
         patches/009-update-version-from-apk.patch
         patches/010-pinned-pipeline-needs.patch
         patches/011-pipeline-ca-certificates.patch
-  - name: Check out the apko tag pinned by melange's go.mod
-    uses: git-checkout
-    with:
-      repository: https://github.com/chainguard-dev/apko
-      tag: v1.4.3
-      expected-commit: 59da166d5b46bb374a4062b18827c748e11f624c
-      destination: apko-lib
-  - uses: patch
-    working-directory: apko-lib
-    with:
-      patches: ../patches/apko/007-index-head-405-fallback.patch
+  - name: Copy the apko module pinned by melange's go.mod
+    runs: |
+      export PATH="/usr/local/go/bin:$PATH" GOROOT=/usr/local/go
+      go mod download chainguard.dev/apko
+      cp -R "$(go list -m -f '{{.Dir}}' chainguard.dev/apko)" apko-lib
+      chmod -R u+w apko-lib
+  - name: Apply the org apko patch set
+    runs: |
+      git clone -q --depth 1 --branch main https://git.mouse-lake.ts.net/packages/apko.git apko-package
+      git -C apko-package log -1 --format='apko patches from %H'
+      for p in apko-package/patches/*.patch; do
+        echo "Applying $p"
+        patch -d apko-lib -p1 --no-backup-if-mismatch < "$p"
+      done
+      rm -rf apko-package
   - name: Replace the apko module with the patched tree
     runs: |
       export PATH="/usr/local/go/bin:$PATH" GOROOT=/usr/local/go

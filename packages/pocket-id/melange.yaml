@@ -1,6 +1,6 @@
 package:
   name: pocket-id
-  version: 3.2.0
+  version: 3.3.0
   epoch: 0
   description: Simple OIDC provider that lets users authenticate with passkeys
   target-architecture:
@@ -37,7 +37,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 8747fce106914b1fd9bed746779390685b25de6d
+      expected-commit: 38991ec3ff4b1d13809b09cfa4a5f05f5c52372e
       repository: https://github.com/stonith404/pocket-id
       tag: v${{package.version}}
   - name: Build the SvelteKit frontend into the backend's embed directory

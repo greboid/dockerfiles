@@ -1,35 +1,35 @@
 diff --git i/pkg/container/bubblewrap_runner.go w/pkg/container/bubblewrap_runner.go
-index 8a71bd0..62f2f65 100644
+index 820b714..a8fc9de 100644
 --- i/pkg/container/bubblewrap_runner.go
 +++ w/pkg/container/bubblewrap_runner.go
-@@ -333,12 +333,12 @@ func (b *bubblewrapOCILoader) LoadImage(ctx context.Context, layer v1.Layer, arc
- 			if err := os.MkdirAll(fullname, mode.Perm()); err != nil {
- 				return ref, fmt.Errorf("failed to create directory %s: %w", fullname, err)
+@@ -359,12 +359,12 @@ func (b *bubblewrapOCILoader) LoadImage(ctx context.Context, layer v1.Layer, arc
+ 			if err := root.MkdirAll(hdr.Name, mode.Perm()); err != nil {
+ 				return ref, fmt.Errorf("failed to create directory %s: %w", hdr.Name, err)
  			}
 -			// MkdirAll carries only permission bits (and applies the umask),
 -			// so setuid/setgid/sticky have to be applied separately.
 -			if special := mode & specialModeBits; special != 0 {
--				if err := os.Chmod(fullname, mode.Perm()|special); err != nil {
--					return ref, fmt.Errorf("failed to chmod directory %s: %w", fullname, err)
+-				if err := root.Chmod(hdr.Name, mode.Perm()|special); err != nil {
+-					return ref, fmt.Errorf("failed to chmod directory %s: %w", hdr.Name, err)
 -				}
 +			// MkdirAll carries only permission bits and applies the umask, so
 +			// modes outside the umask (world-writable directories, and
 +			// setuid/setgid/sticky) must be re-asserted to keep the guest
 +			// faithful to the image.
-+			if err := os.Chmod(fullname, mode.Perm()|(mode&specialModeBits)); err != nil {
-+				return ref, fmt.Errorf("failed to chmod directory %s: %w", fullname, err)
++			if err := root.Chmod(hdr.Name, mode.Perm()|(mode&specialModeBits)); err != nil {
++				return ref, fmt.Errorf("failed to chmod directory %s: %w", hdr.Name, err)
  			}
  			continue
  		case tar.TypeReg:
-@@ -346,6 +346,12 @@ func (b *bubblewrapOCILoader) LoadImage(ctx context.Context, layer v1.Layer, arc
+@@ -372,6 +372,12 @@ func (b *bubblewrapOCILoader) LoadImage(ctx context.Context, layer v1.Layer, arc
  			if err != nil {
- 				return ref, fmt.Errorf("failed to create file %s: %w", fullname, err)
+ 				return ref, fmt.Errorf("failed to create file %s: %w", hdr.Name, err)
  			}
 +			// OpenFile applies the umask to the creation mode, so re-assert the
 +			// stored permission bits once the file exists.
 +			if err := f.Chmod(hdr.FileInfo().Mode().Perm()); err != nil {
 +				_ = f.Close() // Ignore error in error path
-+				return ref, fmt.Errorf("failed to chmod file %s: %w", fullname, err)
++				return ref, fmt.Errorf("failed to chmod file %s: %w", hdr.Name, err)
 +			}
  			// #nosec G110 - Extracting trusted container image in controlled build environment
  			if _, err := io.Copy(f, tr); err != nil {

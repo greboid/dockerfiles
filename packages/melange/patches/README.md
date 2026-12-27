@@ -1,4 +1,4 @@
-# melange patch set at v0.61.1
+# melange patch set at v0.67.0
 
 | patch | audited sites | change |
 |---|---|---|
@@ -35,14 +35,12 @@ before the patches are applied:
   `vcs.modified`; `GOMODCACHE` is the `--cache-dir` mount at
   `/var/cache/melange` when present, else `go-package-cache` in the workspace.
 
-## patches/apko/
+## apko patches
 
-`patches/apko/007-index-head-405-fallback.patch` is not part of this
-package's patch series: it patches the `chainguard.dev/apko` module pinned
-by go.mod, which the melange.yaml pipeline checks out at the pinned tag
-(`git-checkout` into `apko-lib`, with tag/expected-commit kept in lockstep
-with the pin), patches (`uses: patch` with `working-directory: apko-lib`)
-and `go mod edit -replace`s into the build. The file is kept
-byte-identical with the apko package's
-`patches/007-index-head-405-fallback.patch`; rebase both
-together.
+melange builds against the `chainguard.dev/apko` version in its go.mod. The
+melange.yaml pipeline copies that module to `apko-lib`, applies every patch
+from the `main` branch of the apko package repo (`packages/apko`) and
+`go mod edit -replace`s it into the build. The build log records the commit used.
+
+The apko package usually tracks a newer apko than melange's go.mod, so a patch
+rebased there may stop applying here; the build fails if any patch does not.

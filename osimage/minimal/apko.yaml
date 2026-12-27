@@ -27,8 +27,8 @@ contents:
     - osimage-upgrade=1.0.0-r55@packages
     - skopeo=1.25.2-r0
     - zstd=1.6.0-r1
-    - osimage-kernel=7.3.10-r2@packages
-    - osimage-kernel-initramfs=7.3.10-r2@packages
+    - osimage-kernel=7.3.11-r0@packages
+    - osimage-kernel-initramfs=7.3.11-r0@packages
     - linux-firmware-none=20261124-r0
     - osimage-config=2.0.0-r14@packages
     - osimage-firewall=1.0.0-r0@packages

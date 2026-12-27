@@ -27,8 +27,8 @@ contents:
     - systemd-efistub=263-r0@packages
     - bootc=1.17.6-r6
     - skopeo=1.25.2-r0
-    - osimage-kernel=7.3.10-r2
-    - osimage-kernel-initramfs=7.3.10-r2
+    - osimage-kernel=7.3.11-r0
+    - osimage-kernel-initramfs=7.3.11-r0
     - linux-firmware-none=20261124-r0
     - osimage-config=2.0.0-r14
     - osimage-installer=1.0.0-r21

@@ -148,7 +148,5 @@ test:
 
 update:
   enabled: true
-  github:
-    identifier: dbus/dbus
-    strip-prefix: dbus-
-    use-tag: true
+  release-monitor:
+    identifier: 5356
