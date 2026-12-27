@@ -82,15 +82,13 @@ from the published packages, without emulation.
 
 ## Checking it
 
-`check.yml` plans both architectures daily as if the registry were empty. It
-fails if something the stacks need does not list the architecture, or if recipes
-need each other. It builds nothing. It also fails if
-an image of the `git`, `armrunner` or `backups` stack has no public GHCR mirror, or
-if that of a `containers` image is not the one in the registry. A new image needs
-`mirror: ghcr.io/greboid/dockerfiles` in its build workflow, and its package made
-public on GitHub after the first build. To run it by hand:
+`check.yml` runs `depbot alpine-bootstrap-verify` daily and on pull requests. It
+plans both architectures as if the registry were empty, and fails if something the
+stacks need does not list the architecture, or if recipes need each other. It
+builds nothing. It also fails if an image of the `git`, `armrunner` or `backups`
+stack has no public GHCR mirror, or if that of a `containers` image is not the one
+in the registry. A new image needs `mirror: ghcr.io/greboid/dockerfiles` in its
+build workflow, and its package made public on GitHub after the first build.
 
-```sh
-PLAN_ONLY=1 APK_ARCH=aarch64 ./bootstrap.sh
-./restore-images.sh --check stacks/git stacks/armrunner stacks/backups
-```
+It does not run `bootstrap.sh`, which reads the same stacks and extra packages
+from its own defaults.

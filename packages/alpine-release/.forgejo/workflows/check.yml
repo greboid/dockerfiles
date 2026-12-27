@@ -1,6 +1,6 @@
 name: check
 
-# Checks that bootstrap.sh could fill an empty registry for what the stacks run now.
+# Checks that an instance without packages could build what the stacks run now,
 # and that the images needed before that are mirrored to GHCR.
 on:
   pull_request:
@@ -11,36 +11,33 @@ on:
   workflow_dispatch:
 
 jobs:
-  plan:
+  verify:
     runs-on: alpine
     steps:
       - name: Checkout
         uses: actions/toolkit/git-checkout@master
 
-      - name: Plan both architectures for an empty registry
-        env:
-          BOOTSTRAP_CONTAINER: '1'
-          PLAN_ONLY: '1'
-          SERVER: ${{ github.server_url }}
-        run: |
-          set -eu
-          for arch in x86_64 aarch64; do
-            rm -rf /work
-            APK_ARCH=$arch ./bootstrap.sh
-          done
-
-  # The images that must be pullable while this instance is down.
-  mirrors:
-    runs-on: alpine
-    steps:
-      - name: Checkout
-        uses: actions/toolkit/git-checkout@master
-
-      - name: Checkout stacks
+      - name: Checkout depbot
         uses: actions/toolkit/git-checkout@master
         with:
-          repository: servers/stacks
-          path: stacks
+          repository: private/depbot
+          path: depbot-src
 
-      - name: Compare the GHCR mirrors
-        run: ./restore-images.sh --check stacks/git stacks/armrunner stacks/backups
+      - name: Build depbot
+        uses: actions/toolkit/go-build@master
+        env:
+          # depbot may need a newer Go than Alpine ships.
+          GOTOOLCHAIN: auto
+        with:
+          path: depbot-src
+          packages: ./cmd/depbot
+          output: depbot
+
+      - name: Verify
+        env:
+          PLAN_STACKS: x86_64=git,aarch64=armrunner
+          PLAN_PACKAGES: aarch64=pi-host
+          MIRROR_STACKS: git,armrunner,backups
+          MIRRORS: containers=ghcr.io/greboid/dockerfiles,greboid=ghcr.io/greboid
+          LAGGING_MIRRORS: greboid
+        run: ./depbot alpine-bootstrap-verify --forgejo-url "$GITHUB_SERVER_URL"
