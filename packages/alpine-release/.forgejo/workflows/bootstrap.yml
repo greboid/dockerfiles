@@ -3,7 +3,7 @@ name: bootstrap
 # Seeds an Alpine release's registry with what release migrations cannot bring
 # themselves: depbot plans the recipes from every packages repo, then each is
 # migrated, built and tested in order. Pull requests do not publish.
-# On a registry that lost packages, e.g. after bootstrap.sh, it builds whatever
+# On a registry that lost packages, e.g. after a restore, it builds whatever
 # is missing; run it again until nothing is.
 on:
   pull_request:
