@@ -2,23 +2,6 @@ name: pr
 
 on:
   workflow_call:
-    inputs:
-      arch_package:
-        description: APK package to repackage for Arch, with one static x86_64 executable
-        type: string
-        default: ''
-      arch_binary:
-        description: Executable basename, defaults to arch_package
-        type: string
-        default: ''
-      arch_depends:
-        description: Arch packages it depends on, space-separated
-        type: string
-        default: ''
-      arch_files:
-        description: Further paths in the apk to install as they are, such as drop-ins
-        type: string
-        default: ''
 
 jobs:
   arches:
@@ -49,15 +32,6 @@ jobs:
 
       - name: Build and test package
         run: melange-build
-
-      - name: Build Arch package
-        if: ${{ inputs.arch_package != '' }}
-        uses: packages/common/arch-package@main
-        with:
-          package: ${{ inputs.arch_package }}
-          binary: ${{ inputs.arch_binary }}
-          depends: ${{ inputs.arch_depends }}
-          files: ${{ inputs.arch_files }}
 
   # Only for recipes that do not list x86_64.
   build-aarch64:

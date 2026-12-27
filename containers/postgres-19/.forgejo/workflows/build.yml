@@ -12,4 +12,6 @@ jobs:
   ci:
     enable-openid-connect: true
     uses: containers/common/.forgejo/workflows/build.yml@master
+    with:
+      mirror: ghcr.io/greboid/dockerfiles
     secrets: inherit

@@ -14,38 +14,55 @@
 
 ## Starting from an empty instance
 
-`bootstrap.yml` needs a runner image, the action images and the packages they
-are built from. `bootstrap.sh` builds those on any machine with podman or
-docker and publishes them for the release in `release.yaml`:
+`bootstrap.sh` builds what a stack in `servers/stacks` runs, its runner's job image
+included, on any machine with podman or docker, and publishes it for the release
+in `release.yaml`. depbot reads the images from the stack and plans the packages
+from them, so there is no list to maintain. Images from outside the `containers`
+organisation are not built.
+
+Forgejo must already be running with its repositories restored. While it is down,
+pull its images from their GHCR mirrors under the names the stacks use, with a
+copy of `servers/stacks`:
 
 ```sh
-USERNAME=... PASSWORD=<token> ./bootstrap.sh
+./restore-images.sh stacks/git stacks/backups
 ```
 
-Packages already in the registry are skipped, so it can be rerun. If the
+This repository is also in https://github.com/greboid/dockerfiles, under `packages`.
+
+1. On an arm64 machine, publish the aarch64 packages of the `armrunner` stack and
+   of its host, `pi-host`. This comes first as the runner images are published for
+   both architectures at once:
+
+   ```sh
+   USERNAME=... PASSWORD=<token> ./bootstrap.sh
+   ```
+
+2. On an x86_64 machine, run the same command. It publishes the x86_64 packages
+   and the images of the `git` stack, Forgejo and its runner included.
+3. Run `bootstrap.yml` by hand. It builds every unarchived recipe the registry
+   lacks, stops before the runner's 3 hour job limit and publishes what it built.
+   Run it again until nothing is listed as failed or out of time.
+
+Packages already in the registry are skipped, so the script can be rerun. If the
 instance has a new package key, the script stops and says which key to replace
 in `containers/alpine-runner`.
 
-Then run `bootstrap.yml` by hand. It builds every unarchived recipe the
-registry lacks, stops before the runner's 3 hour job limit and publishes what
-it built. Run it again until nothing is listed as failed or out of time.
+To add an arm64 runner to a working instance, do step 1, then run the `build`
+workflows of the stack's images. The x86_64 runner assembles both architectures
+from the published packages, without emulation.
 
-This is the x86_64 path, and it goes all the way: `bootstrap.yml` builds every
-package, Forgejo's included.
+## Checking it
 
-## Adding an arm64 runner
-
-On arm64, `bootstrap.sh` only goes as far as the `armrunner` stack in `servers/stacks`. It needs
-a working instance and is not followed by `bootstrap.yml`. Run it on an arm64 machine:
+`check.yml` plans both architectures daily as if the registry were empty. It
+fails if something the stacks need does not list the architecture, or if recipes
+need each other. It builds nothing. It also fails if
+an image of the `git`, `armrunner` or `backups` stack has no public GHCR mirror, or
+if that of a `containers` image is not the one in the registry. A new image needs
+`mirror: ghcr.io/greboid/dockerfiles` in its build workflow, and its package made
+public on GitHub after the first build. To run it by hand:
 
 ```sh
-USERNAME=... PASSWORD=<token> ./bootstrap.sh
+PLAN_ONLY=1 APK_ARCH=aarch64 ./bootstrap.sh
+./restore-images.sh --check stacks/git stacks/armrunner stacks/backups
 ```
-
-It only builds and publishes aarch64 packages: those in the `forgejo-runner`,
-`alpine-runner` and `alpine` images, and `drover` and `runcage` for the host. `drover` and
-`runcage` are also published to the Arch registry, for Arch Linux ARM. Then run the `build`
-workflow of `containers/forgejo-runner`, `containers/alpine-runner` and
-`containers/alpine` by hand. The
-x86_64 runner assembles both architectures from the published packages, without
-emulation.

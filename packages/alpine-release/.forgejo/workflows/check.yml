@@ -1,0 +1,46 @@
+name: check
+
+# Checks that bootstrap.sh could fill an empty registry for what the stacks run now.
+# and that the images needed before that are mirrored to GHCR.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+
+jobs:
+  plan:
+    runs-on: alpine
+    steps:
+      - name: Checkout
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Plan both architectures for an empty registry
+        env:
+          BOOTSTRAP_CONTAINER: '1'
+          PLAN_ONLY: '1'
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -eu
+          for arch in x86_64 aarch64; do
+            rm -rf /work
+            APK_ARCH=$arch ./bootstrap.sh
+          done
+
+  # The images that must be pullable while this instance is down.
+  mirrors:
+    runs-on: alpine
+    steps:
+      - name: Checkout
+        uses: actions/toolkit/git-checkout@master
+
+      - name: Checkout stacks
+        uses: actions/toolkit/git-checkout@master
+        with:
+          repository: servers/stacks
+          path: stacks
+
+      - name: Compare the GHCR mirrors
+        run: ./restore-images.sh --check stacks/git stacks/armrunner stacks/backups

@@ -1,48 +1,40 @@
 #!/bin/sh
-# Builds and publishes what bootstrap.yml needs to run, from nothing but Alpine
-# and the git repositories on the Forgejo instance: the alpine-runner and
-# actions-* images and the packages in them, for the release in release.yaml.
+# Builds and publishes the images a stack in servers/stacks runs, its runner's job
+# image included, and the packages in them, for the release in release.yaml, from
+# nothing but Alpine and the git repositories on the Forgejo instance.
 # Packages already in the registry are kept, so a failed run can be repeated.
 # Packages are built for this machine's architecture. Images are published for
-# every architecture they list as well, whose packages must be in the registry.
+# every architecture they list as well, whose packages must be in the registry:
+# with an empty registry, run it on arm64 first.
 #
-# On arm64 it needs a working instance, and by default only publishes packages:
-# those in the images the armrunner stack needs (forgejo-runner, alpine-runner
-# for its jobs, alpine for its volume cleanup), drover and runcage for its host,
-# and both of those for Arch Linux ARM. The images are then built by their own workflows.
+# On x86_64 the stack is git. On arm64 it is armrunner, and only packages are
+# published, with those of its host (pi-host). The images are then built on
+# x86_64, by this script or their own workflows.
 #
 # Usage:
 #   USERNAME=you PASSWORD=token ./bootstrap.sh            # the default set
 #   USERNAME=you PASSWORD=token ./bootstrap.sh IMAGE...   # just these images
+#   PLAN_ONLY=1 ./bootstrap.sh                            # check the default set
 #
 # Needs podman or docker, and a token that can write packages to the packages
 # and containers organisations. Set APK_SIGNING_KEY to sign the packages with
 # the usual key instead of a throwaway one. SERVER overrides the instance URL.
-# EXTRA_PACKAGES names packages to build that no image needs. ARCH_PACKAGES names
-# package repositories to also publish for Arch Linux, from their published apks.
-# PACKAGES_ONLY=1 stops before the images.
+# STACK names another stack. EXTRA_PACKAGES names packages to build that no image
+# needs. PACKAGES_ONLY=1 stops before the images. PLAN_ONLY=1 only prints what an
+# empty registry would need, and fails if it could not be built; APK_ARCH then
+# picks the architecture.
 set -eu
 
 case ${1:-} in
 -h | --help)
-	sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
 	exit 0
 	;;
 esac
 
-if [ $# -eq 0 ]; then
-	case $(uname -m) in
-	aarch64 | arm64)
-		set -- alpine alpine-runner forgejo-runner
-		PACKAGES_ONLY=1
-		EXTRA_PACKAGES="${EXTRA_PACKAGES:-drover runcage}"
-		ARCH_PACKAGES="${ARCH_PACKAGES:-drover runcage}"
-		;;
-	esac
-fi
-
-: "${USERNAME:?is not set}" "${PASSWORD:?is not set}"
-export SERVER="${SERVER:-https://git.mouse-lake.ts.net}" USERNAME PASSWORD APK_SIGNING_KEY="${APK_SIGNING_KEY:-}" PACKAGES_ONLY="${PACKAGES_ONLY:-}" EXTRA_PACKAGES="${EXTRA_PACKAGES:-}" ARCH_PACKAGES="${ARCH_PACKAGES:-}"
+PLAN_ONLY="${PLAN_ONLY:-}"
+[ -n "$PLAN_ONLY" ] || : "${USERNAME:?is not set}" "${PASSWORD:?is not set}"
+export SERVER="${SERVER:-https://git.mouse-lake.ts.net}" USERNAME="${USERNAME:-}" PASSWORD="${PASSWORD:-}" APK_SIGNING_KEY="${APK_SIGNING_KEY:-}" PACKAGES_ONLY="${PACKAGES_ONLY:-}" EXTRA_PACKAGES="${EXTRA_PACKAGES:-}" STACK="${STACK:-}" PLAN_ONLY APK_ARCH="${APK_ARCH:-}"
 here=$(cd "$(dirname "$0")" && pwd)
 release=$(sed -n 's/^alpine-release: *"\(.*\)"$/\1/p' "$here/release.yaml")
 [ -n "$release" ] || { echo "release.yaml names no release" >&2; exit 1; }
@@ -51,7 +43,7 @@ if [ -z "${BOOTSTRAP_CONTAINER:-}" ]; then
 	engine=$(command -v podman || command -v docker) || { echo "podman or docker is required" >&2; exit 1; }
 	# melange's bubblewrap sandbox needs the privileges.
 	exec "$engine" run --rm --privileged --network host -v "$here:/bootstrap:ro" \
-		-e BOOTSTRAP_CONTAINER=1 -e SERVER -e USERNAME -e PASSWORD -e APK_SIGNING_KEY -e PACKAGES_ONLY -e EXTRA_PACKAGES -e ARCH_PACKAGES \
+		-e BOOTSTRAP_CONTAINER=1 -e SERVER -e USERNAME -e PASSWORD -e APK_SIGNING_KEY -e PACKAGES_ONLY -e EXTRA_PACKAGES -e STACK -e PLAN_ONLY -e APK_ARCH \
 		"docker.io/library/alpine:$release" /bootstrap/bootstrap.sh "$@"
 fi
 
@@ -137,33 +129,6 @@ build_package() {
 	upload "$main"
 }
 
-# Publishes $1's apk for Arch, with the settings its build workflow uses.
-build_arch_package() {
-	clone "$SERVER/packages/$1.git" "archpkg/$1"
-	(
-		cd "archpkg/$1"
-		setting() { sed -n "s/^ *arch_$1: *//p" .forgejo/workflows/build.yml; }
-		TARGET=$(setting package)
-		[ -n "$TARGET" ] || die "$1 has no arch_package in its build workflow"
-		BINARY=$(setting binary)
-		DEPENDS=$(setting depends)
-		FILES=$(setting files)
-		version=$(sed -n 's/^  version: *//p' melange.yaml)
-		epoch=$(sed -n 's/^  epoch: *//p' melange.yaml)
-		export TARGET BINARY DEPENDS FILES APK_ARCH="$arch"
-		export GITHUB_SERVER_URL="$SERVER" GITHUB_REPOSITORY="packages/$1"
-		if curl -fsS -o /dev/null "$SERVER/api/packages/packages/arch/os/$arch/$TARGET-$version-$((epoch + 1))-$arch.pkg.tar.zst" 2>/dev/null; then
-			step "$1: Arch package is already published"
-			exit
-		fi
-		step "$1: Arch package"
-		mkdir -p "dist/$arch"
-		curl -fsS --retry 3 -o "dist/$arch/$TARGET-$version-r$epoch.apk" "$ORG_REPO/$arch/$TARGET-$version-r$epoch.apk"
-		bash ../common/arch-package/build.sh
-		bash ../common/arch-publish/publish.sh
-	)
-}
-
 build_image() {
 	add_arch "images/$1/apko.yaml"
 	depbot migrate-alpine "images/$1" --alpine-release "$release" --forgejo-url "$SERVER"
@@ -173,35 +138,40 @@ build_image() {
 }
 
 arch=$(apk --print-arch)
+[ -z "$PLAN_ONLY" ] || arch=${APK_ARCH:-$arch}
 # The architecture depbot reads indexes for.
 export APK_ARCH="$arch"
+if [ $# -eq 0 ]; then
+	case $arch in
+	aarch64)
+		STACK="${STACK:-armrunner}"
+		PACKAGES_ONLY=1
+		EXTRA_PACKAGES="${EXTRA_PACKAGES:-pi-host}"
+		;;
+	*) STACK="${STACK:-git}" ;;
+	esac
+fi
 mkdir -p /work/cache /work/images /work/keys
 cd /work
-step "installing tools"
-apk add -q bubblewrap curl git go jq openssl patch
+# CI's image already has what planning needs.
+if [ -z "$PLAN_ONLY" ] || ! command -v git >/dev/null || ! command -v go >/dev/null; then
+	step "installing tools"
+	apk add -q bubblewrap curl git go openssl patch
+fi
 export GOTOOLCHAIN=auto
 export ORG_REPO="$SERVER/api/packages/packages/alpine/v$release/main"
 
-# The index is signed as packages@<sha256 of the DER key>.rsa.pub.
-curl -fsS -o org.pub "$SERVER/api/packages/packages/alpine/key"
-openssl pkey -pubin -in org.pub -outform DER -out org.der
-ORG_KEY="$PWD/keys/packages@$(sha256sum org.der | cut -d' ' -f1).rsa.pub"
-export ORG_KEY
-mv org.pub "$ORG_KEY"
+step "building depbot"
+clone "$SERVER/private/depbot.git" depbot-src
+CGO_ENABLED=0 go build -C depbot-src -o /usr/local/bin/depbot ./cmd/depbot
 
 if [ $# -eq 0 ]; then
-	page=1
-	while names=$(curl -fsS "$SERVER/api/v1/orgs/containers/repos?limit=50&page=$page" | jq -r '.[] | if .archived then "-" else .name end') && [ -n "$names" ]; do
-		# shellcheck disable=SC2046
-		set -- "$@" $(echo "$names" | grep -xE 'alpine-runner|actions-.*' || true)
-		page=$((page + 1))
-	done
+	clone "$SERVER/servers/stacks.git" stacks
+	images=$(depbot alpine-bootstrap-images "stacks/$STACK")
+	# shellcheck disable=SC2086
+	set -- $images
 fi
-[ $# -gt 0 ] || die "no images to build"
 for i; do clone "$SERVER/containers/$i.git" "images/$i"; done
-if [ -d images/alpine-runner ] && ! cmp -s "$ORG_KEY" "images/alpine-runner/keys/$(basename "$ORG_KEY")"; then
-	die "containers/alpine-runner has another instance's package key: replace it in keys/ and apko.yaml with $SERVER/api/packages/packages/alpine/key, named $(basename "$ORG_KEY")"
-fi
 
 if [ -n "$EXTRA_PACKAGES" ]; then
 	# depbot plans what the configs under images need.
@@ -210,10 +180,24 @@ if [ -n "$EXTRA_PACKAGES" ]; then
 	{ printf 'contents:\n  packages:\n'; printf '    - %s\n' $EXTRA_PACKAGES; } >images/extra-packages/apko.yaml
 fi
 
-step "building depbot"
-clone "$SERVER/private/depbot.git" depbot-src
-CGO_ENABLED=0 go build -C depbot-src -o /usr/local/bin/depbot ./cmd/depbot
-depbot alpine-bootstrap-prepare src --alpine-release "$release" --forgejo-url "$SERVER" --images images >/dev/null
+if [ -n "$PLAN_ONLY" ]; then
+	depbot alpine-bootstrap-prepare src --alpine-release "$release" --forgejo-url "$SERVER" --images images --assume-empty >&2
+	step "done: an empty registry can be filled for $arch"
+	exit 0
+fi
+
+# The index is signed as packages@<sha256 of the DER key>.rsa.pub.
+curl -fsS -o org.pub "$SERVER/api/packages/packages/alpine/key"
+openssl pkey -pubin -in org.pub -outform DER -out org.der
+ORG_KEY="$PWD/keys/packages@$(sha256sum org.der | cut -d' ' -f1).rsa.pub"
+export ORG_KEY
+mv org.pub "$ORG_KEY"
+
+if [ -d images/alpine-runner ] && ! cmp -s "$ORG_KEY" "images/alpine-runner/keys/$(basename "$ORG_KEY")"; then
+	die "containers/alpine-runner has another instance's package key: replace it in keys/ and apko.yaml with $SERVER/api/packages/packages/alpine/key, named $(basename "$ORG_KEY")"
+fi
+
+depbot alpine-bootstrap-prepare src --alpine-release "$release" --forgejo-url "$SERVER" --images images >&2
 
 if [ -s plan.tsv ]; then
 	if ! install_melange; then
@@ -223,15 +207,6 @@ if [ -s plan.tsv ]; then
 	fi
 	while read -r repo pkg _ <&3; do build_package "$repo" "$pkg"; done 3<plan.tsv
 	unset APK_SIGNING_KEY
-fi
-
-if [ -n "$ARCH_PACKAGES" ]; then
-	step "installing pacman"
-	apk add -q bash binutils fakeroot pacman zstd
-	# makepkg refuses to run as root.
-	adduser -D nonroot
-	clone "$SERVER/packages/common.git" archpkg/common
-	for p in $ARCH_PACKAGES; do build_arch_package "$p"; done
 fi
 
 if [ -n "$PACKAGES_ONLY" ]; then
