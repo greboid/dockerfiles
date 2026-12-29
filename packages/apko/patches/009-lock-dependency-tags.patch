@@ -1,7 +1,7 @@
-diff --git i/pkg/build/lock.go w/pkg/build/lock.go
-index 7d88b25..b2b5127 100644
---- i/pkg/build/lock.go
-+++ w/pkg/build/lock.go
+diff --git a/pkg/build/lock.go b/pkg/build/lock.go
+index 7d88b251..b2b51276 100644
+--- a/pkg/build/lock.go
++++ b/pkg/build/lock.go
 @@ -15,6 +15,7 @@
  package build
  
@@ -92,11 +92,11 @@ index 7d88b25..b2b5127 100644
  				pkgName = fmt.Sprintf("%s%s", pkgName, pin)
  			}
  			pl = append(pl, pkgName)
-diff --git i/pkg/build/lock_tag_test.go w/pkg/build/lock_tag_test.go
+diff --git a/pkg/build/lock_tag_test.go b/pkg/build/lock_tag_test.go
 new file mode 100644
-index 0000000..2bf496c
+index 00000000..2bf496cf
 --- /dev/null
-+++ w/pkg/build/lock_tag_test.go
++++ b/pkg/build/lock_tag_test.go
 @@ -0,0 +1,44 @@
 +package build
 +

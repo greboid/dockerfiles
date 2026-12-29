@@ -25,10 +25,10 @@ contents:
     - systemd=263-r0
     - systemd-boot=263-r0@packages
     - systemd-efistub=263-r0@packages
-    - bootc=1.17.6-r6
+    - bootc=1.17.7-r0
     - skopeo=1.25.2-r0
-    - osimage-kernel=7.3.11-r0
-    - osimage-kernel-initramfs=7.3.11-r0
+    - osimage-kernel=7.3.11-r1
+    - osimage-kernel-initramfs=7.3.11-r1
     - linux-firmware-none=20261124-r0
     - osimage-config=2.0.0-r14
     - osimage-installer=1.0.0-r21

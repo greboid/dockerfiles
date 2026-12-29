@@ -1,16 +1,16 @@
 diff --git a/pkg/build/build_implementation.go b/pkg/build/build_implementation.go
-index fe5b4497..1ecfc727 100644
+index 60f88df1..bfd2260a 100644
 --- a/pkg/build/build_implementation.go
 +++ b/pkg/build/build_implementation.go
-@@ -20,7 +20,6 @@ import (
- 	"context"
+@@ -21,7 +21,6 @@ import (
+ 	"crypto/sha1" //nolint:gosec // apk package checksums are SHA-1
  	"crypto/sha256"
  	"encoding/hex"
 -	"encoding/json"
  	"errors"
  	"fmt"
  	"hash"
-@@ -331,10 +330,6 @@ func (bc *Context) buildImage(ctx context.Context) ([]apk.InstalledDiff, error)
+@@ -359,10 +358,6 @@ func (bc *Context) buildImage(ctx context.Context) ([]apk.InstalledDiff, error)
  		}
  	}
  
@@ -21,7 +21,7 @@ index fe5b4497..1ecfc727 100644
  	if err := mutatePaths(bc.fs, &bc.o, &bc.ic); err != nil {
  		return nil, fmt.Errorf("failed to mutate paths: %w", err)
  	}
-@@ -464,24 +459,6 @@ func ldsoLibDirs(fsys apkfs.FullFS, confDirs []string) []string {
+@@ -492,24 +487,6 @@ func ldsoLibDirs(fsys apkfs.FullFS, confDirs []string) []string {
  	return libdirs
  }
  

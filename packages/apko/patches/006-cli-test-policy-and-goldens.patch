@@ -201,7 +201,7 @@ index f3305569..17580771 100644
 +	}
  }
 diff --git a/internal/cli/publish_test.go b/internal/cli/publish_test.go
-index a681f0d0..3e6ee5c5 100644
+index 276cea4c..887c25b3 100644
 --- a/internal/cli/publish_test.go
 +++ b/internal/cli/publish_test.go
 @@ -243,7 +243,8 @@ func checkEarlyFiles(t *testing.T, idx v1.ImageIndex) {

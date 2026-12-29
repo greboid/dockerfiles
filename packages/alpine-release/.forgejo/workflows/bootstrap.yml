@@ -8,7 +8,7 @@ name: bootstrap
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
     paths: [release.yaml]
   workflow_dispatch:
 

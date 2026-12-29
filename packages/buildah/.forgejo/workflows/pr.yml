@@ -5,4 +5,4 @@ on:
 
 jobs:
   ci:
-    uses: packages/common/.forgejo/workflows/pr.yml@main
+    uses: packages/common/.forgejo/workflows/pr.yml@master

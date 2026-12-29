@@ -1,5 +1,5 @@
 diff --git a/pkg/apk/apk/world.go b/pkg/apk/apk/world.go
-index 38ef219..3c1e6ad 100644
+index 38ef219c..3c1e6ad6 100644
 --- a/pkg/apk/apk/world.go
 +++ b/pkg/apk/apk/world.go
 @@ -36,7 +36,11 @@ func (a *APK) GetWorld() ([]string, error) {
@@ -54,7 +54,7 @@ index 38ef219..3c1e6ad 100644
 +}
 diff --git a/pkg/apk/apk/world_tag_test.go b/pkg/apk/apk/world_tag_test.go
 new file mode 100644
-index 0000000..db27936
+index 00000000..db279360
 --- /dev/null
 +++ b/pkg/apk/apk/world_tag_test.go
 @@ -0,0 +1,55 @@

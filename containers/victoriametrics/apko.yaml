@@ -14,7 +14,7 @@ contents:
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - victoriametrics=1.158.0-r12
+    - victoriametrics=1.159.0-r0
 
 accounts:
   run-as: 65532:65532

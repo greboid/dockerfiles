@@ -64,7 +64,7 @@ pipeline:
       chmod -R u+w apko-lib
   - name: Apply the org apko patch set
     runs: |
-      git clone -q --depth 1 --branch main https://git.mouse-lake.ts.net/packages/apko.git apko-package
+      git clone -q --depth 1 --branch master https://git.mouse-lake.ts.net/packages/apko.git apko-package
       git -C apko-package log -1 --format='apko patches from %H'
       for p in apko-package/patches/*.patch; do
         echo "Applying $p"

@@ -2,11 +2,11 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
   ci:
     enable-openid-connect: true
-    uses: packages/common/.forgejo/workflows/build-package.yml@main
+    uses: packages/common/.forgejo/workflows/build-package.yml@master
     secrets: inherit
