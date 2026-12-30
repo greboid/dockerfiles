@@ -1,7 +1,7 @@
 package:
   name: ergo
-  version: 2.19.1
-  epoch: 30
+  version: 2.19.3
+  epoch: 0
   description: Modern IRC server written in Go
   target-architecture:
     - x86_64
@@ -35,7 +35,7 @@ environment:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: 63c743a70644f0f19109508ade8580bf37f7d23d
+      expected-commit: 615568de4eeee854e0ce6a171d2fb76bb8c6fe8a
       repository: https://github.com/ergochat/ergo
       tag: v${{package.version}}
   - uses: go/build

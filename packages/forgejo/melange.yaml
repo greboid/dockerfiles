@@ -1,6 +1,6 @@
 package:
   name: forgejo
-  version: 17.0.4
+  version: 17.0.5
   epoch: 0
   description: Forgejo self-hosted software forge (Gitea fork)
   target-architecture:
@@ -45,7 +45,7 @@ vars:
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: a6161221d8ee540e12e947f9ce8deca6acde2404
+      expected-commit: 3d1b54c2237c65b29bfdee45940090dfcb308242
       repository: https://codeberg.org/forgejo/forgejo
       tag: v${{package.version}}
   - uses: patch

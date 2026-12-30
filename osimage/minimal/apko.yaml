@@ -13,9 +13,9 @@ contents:
     - osimage-baselayout=1.0.0-r10@packages
     - busybox-binsh=1.38.0-r13
     - ssl_client=1.38.0-r13
-    - musl=1.2.6-r7
+    - musl=1.2.6-r9
     - libgcc=15.2.0-r9
-    - musl-utils=1.2.6-r7
+    - musl-utils=1.2.6-r9
     - ca-certificates-bundle=20261020-r13@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0@packages
@@ -44,8 +44,8 @@ contents:
     - fstrim=2.42.4-r3
     - qemu-guest-agent=11.1.4-r0
     - qemu-guest-agent-systemd=1.0.0-r6@packages
-    - osimage-dbus=1.16.4-r11@packages
-    - osimage-dbus-libs=1.16.4-r11@packages
+    - osimage-dbus=1.16.6-r0@packages
+    - osimage-dbus-libs=1.16.6-r0@packages
     - erofs-utils=1.9.4-r1
     - tailscale=1.106.7-r0@packages
     - docker=29.10.2-r9@packages

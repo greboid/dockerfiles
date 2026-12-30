@@ -21,8 +21,8 @@ contents:
     - gcc=15.2.0-r9
     - git=2.56.1-r0
     - libgcc-static=15.2.0-r9
-    - musl=1.2.6-r7
-    - musl-dev=1.2.6-r7
+    - musl=1.2.6-r9
+    - musl-dev=1.2.6-r9
     - patch=2.8.1-r0
 
 accounts:

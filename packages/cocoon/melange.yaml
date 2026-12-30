@@ -1,7 +1,7 @@
 package:
   name: cocoon
-  version: 0.16.0
-  epoch: 0
+  version: 0.17.1
+  epoch: 2
   description: An atproto PDS (Bluesky) server
   target-architecture:
     - x86_64
@@ -14,7 +14,7 @@ package:
     runtime:
       - ca-certificates-bundle
       - libgcc=15.2.0-r9
-      - musl=1.2.6-r7
+      - musl=1.2.6-r9
       - tzdata
       - secret-env=0.2.0-r13
 
@@ -33,13 +33,13 @@ environment:
       - gcc=15.2.0-r9
       - git
       - go=1.27.5-r7@packages
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - os-release
 
 pipeline:
   - uses: git-checkout
     with:
-      expected-commit: ad90008a3ea9ab00212453f4e8f9b97a86ab4222
+      expected-commit: 4427479f4f5b747002ed3b13063a5430bda57124
       repository: https://github.com/haileyok/cocoon
       tag: v${{package.version}}
   - uses: go/build
