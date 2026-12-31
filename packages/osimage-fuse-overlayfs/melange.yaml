@@ -1,7 +1,7 @@
 package:
   name: osimage-fuse-overlayfs
   version: 1.18
-  epoch: 4
+  epoch: 5
   description: FUSE implementation of overlayfs, without Alpine's shell-dependent post-install
   target-architecture:
     - x86_64
@@ -31,7 +31,7 @@ environment:
       - os-release
       - git
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - linux-headers=7.2.1-r0
       - make=4.4.1-r4
       - autoconf=2.73-r0

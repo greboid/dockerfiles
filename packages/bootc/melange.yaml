@@ -1,7 +1,7 @@
 package:
   name: bootc
   version: 1.17.7
-  epoch: 0
+  epoch: 1
   description: Bootable container images - bootc for Alpine (no SELinux)
   target-architecture:
     - x86_64
@@ -28,9 +28,9 @@ environment:
     packages:
       - os-release
       - busybox
-      - rust-toolchain=1.98.1-r17
+      - rust-toolchain=1.98.1-r18
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - pkgconf=3.0.11-r0
       - ostree-dev=2026.4-r0
       - openssl-dev=3.5.10-r0

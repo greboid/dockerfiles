@@ -1,7 +1,7 @@
 package:
   name: systemd
   version: 263
-  epoch: 0
+  epoch: 1
   description: systemd init system (PID 1), udev and core daemons built for musl
   target-architecture:
     - x86_64
@@ -36,7 +36,7 @@ environment:
       - os-release
       - busybox
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - bash=5.3.9-r2
       - coreutils=9.11-r3
       - gperf=3.3-r0
@@ -49,7 +49,7 @@ environment:
       - libcap-dev=2.78-r1
       - libucontext-dev=1.5.2-r0
       - util-linux-dev=2.42.4-r3
-      - musl-libintl=1.2.6-r7
+      - musl-libintl=1.2.6-r9
       - kmod-dev=34.4-r0
       - acl-dev=2.3.2-r1
       - attr-dev=2.5.2-r2

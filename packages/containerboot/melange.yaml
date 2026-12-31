@@ -1,7 +1,7 @@
 package:
   name: containerboot
   version: 1.106.7
-  epoch: 0
+  epoch: 1
   description: Tailscale container entrypoint
   target-architecture:
     - x86_64
@@ -14,7 +14,7 @@ package:
     runtime:
       - ca-certificates-bundle
       - tzdata
-      - secret-env=0.2.0-r13
+      - secret-env=0.2.0-r14
 
 environment:
   contents:
@@ -29,7 +29,7 @@ environment:
     packages:
       - busybox
       - git
-      - go=1.27.5-r7@packages
+      - go=1.27.5-r8@packages
       - os-release
 
 pipeline:

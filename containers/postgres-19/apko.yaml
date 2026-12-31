@@ -11,10 +11,10 @@ contents:
     - "@packages https://git.mouse-lake.ts.net/api/packages/packages/alpine/v3.25/main"
   packages:
     - os-release=3.25.1-r0
-    - pgvector-19=1.0.0-r7
+    - pgvector-19=1.0.0-r9
     - busybox-binsh=1.38.0-r13
-    - postgres-entrypoint=0.1.0-r5
-    - ca-certificates-bundle=20261020-r13@packages
+    - postgres-entrypoint=0.1.0-r6
+    - ca-certificates-bundle=20261020-r15@packages
 
 accounts:
   run-as: 65532:65532

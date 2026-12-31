@@ -1,7 +1,7 @@
 package:
   name: forgejo
   version: 17.0.5
-  epoch: 0
+  epoch: 2
   description: Forgejo self-hosted software forge (Gitea fork)
   target-architecture:
     - x86_64
@@ -14,7 +14,7 @@ package:
     runtime:
       - ca-certificates-bundle
       - tzdata
-      - secret-env=0.2.0-r13
+      - secret-env=0.2.0-r14
 
 environment:
   contents:
@@ -29,13 +29,13 @@ environment:
     packages:
       - busybox
       - git
-      - go=1.27.5-r7@packages
+      - go=1.27.5-r8@packages
       - os-release
       - make=4.4.1-r4
       - nodejs=26.15.1-r0
       - npm=12.2.3-r0
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
   environment:
     CGO_ENABLED: "1"
 

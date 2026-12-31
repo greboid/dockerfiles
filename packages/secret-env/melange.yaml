@@ -1,7 +1,7 @@
 package:
   name: secret-env
   version: 0.2.0
-  epoch: 13
+  epoch: 14
   description: Read secret files into an environment and directly exec an application
   target-architecture:
     - x86_64
@@ -29,7 +29,7 @@ environment:
       - rust=1.100.1-r0
       - cargo=1.100.1-r0
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
 
 pipeline:
   - uses: git-checkout

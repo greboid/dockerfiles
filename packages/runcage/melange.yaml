@@ -1,7 +1,7 @@
 package:
   name: runcage
   version: 0.4.1
-  epoch: 12
+  epoch: 13
   description: Docker OCI runtime wrapper decrypting SOPS documents into per-container tmpfs secrets
   target-architecture:
     - x86_64
@@ -28,7 +28,7 @@ environment:
     packages:
       - busybox
       - git
-      - go=1.27.5-r7@packages
+      - go=1.27.5-r8@packages
       - os-release
 
 pipeline:

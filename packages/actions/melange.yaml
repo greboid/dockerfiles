@@ -1,7 +1,7 @@
 package:
   name: actions
   version: 0.1.11
-  epoch: 0
+  epoch: 2
   description: Forgejo Actions toolkit binaries (one subpackage per action)
   target-architecture:
     - x86_64
@@ -26,7 +26,7 @@ environment:
     packages:
       - busybox
       - git
-      - go=1.27.5-r7@packages
+      - go=1.27.5-r8@packages
       - os-release
 
 pipeline:
@@ -196,7 +196,7 @@ subpackages:
     dependencies:
       runtime:
         - ca-certificates-bundle
-        - buildah=1.46.1-r17
+        - buildah=1.46.1-r18
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-build" "${{targets.subpkgdir}}/usr/bin/action-docker-build"
@@ -263,7 +263,7 @@ subpackages:
     dependencies:
       runtime:
         - ca-certificates-bundle
-        - buildah=1.46.1-r17
+        - buildah=1.46.1-r18
     pipeline:
       - runs: |
           install -Dm755 "${{targets.destdir}}/usr/bin/action-docker-push" "${{targets.subpkgdir}}/usr/bin/action-docker-push"
@@ -446,7 +446,7 @@ subpackages:
             - os-release@packages
             - busybox
             - ca-certificates-bundle
-            - go=1.27.5-r7@packages
+            - go=1.27.5-r8@packages
       pipeline:
         - uses: test/paths
           with:
@@ -478,7 +478,7 @@ subpackages:
             - os-release@packages
             - busybox
             - ca-certificates-bundle
-            - go=1.27.5-r7@packages
+            - go=1.27.5-r8@packages
       pipeline:
         - uses: test/paths
           with:
@@ -536,7 +536,7 @@ subpackages:
             - os-release@packages
             - busybox
             - ca-certificates-bundle
-            - go=1.27.5-r7@packages
+            - go=1.27.5-r8@packages
       pipeline:
         - uses: test/paths
           with:
@@ -568,7 +568,7 @@ subpackages:
             - os-release@packages
             - busybox
             - ca-certificates-bundle
-            - go=1.27.5-r7@packages
+            - go=1.27.5-r8@packages
       pipeline:
         - uses: test/paths
           with:

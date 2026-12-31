@@ -1,5 +1,5 @@
 diff --git a/pkg/build/oci/image.go b/pkg/build/oci/image.go
-index a6917861..ae98946d 100644
+index d945c020..720ab319 100644
 --- a/pkg/build/oci/image.go
 +++ b/pkg/build/oci/image.go
 @@ -51,8 +51,10 @@ func BuildImageFromLayers(ctx context.Context, baseImage v1.Image, layers []v1.L
@@ -30,7 +30,7 @@ index a6917861..ae98946d 100644
  				Created:   v1.Time{Time: created}, // TODO: Consider per-layer creation time?
  			},
  		}
-@@ -126,7 +131,7 @@ func BuildImageFromLayers(ctx context.Context, baseImage v1.Image, layers []v1.L
+@@ -127,7 +132,7 @@ func BuildImageFromLayers(ctx context.Context, baseImage v1.Image, layers []v1.L
  	}
  
  	cfg = cfg.DeepCopy()

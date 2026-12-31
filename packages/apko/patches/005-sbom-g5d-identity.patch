@@ -1,5 +1,5 @@
 diff --git a/pkg/sbom/generator/spdx/spdx.go b/pkg/sbom/generator/spdx/spdx.go
-index d58fa244..14d4ddfe 100644
+index c85c6301..6d1c1eae 100644
 --- a/pkg/sbom/generator/spdx/spdx.go
 +++ b/pkg/sbom/generator/spdx/spdx.go
 @@ -38,6 +38,7 @@ import (

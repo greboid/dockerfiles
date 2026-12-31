@@ -1,7 +1,7 @@
 package:
   name: postgres-19
   version: "19.0"
-  epoch: 17
+  epoch: 18
   description: PostgreSQL 19 database server
   target-architecture:
     - x86_64
@@ -41,7 +41,7 @@ environment:
       - os-release
       - gcc=15.2.0-r9
       - make=4.4.1-r4
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - linux-headers=7.2.1-r0
       - bison=3.8.2-r3
       - flex=2.6.4-r8

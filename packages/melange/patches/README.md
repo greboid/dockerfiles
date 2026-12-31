@@ -37,10 +37,10 @@ before the patches are applied:
 
 ## apko patches
 
-melange builds against the `chainguard.dev/apko` version in its go.mod. The
-melange.yaml pipeline copies that module to `apko-lib`, applies every patch
-from the `master` branch of the apko package repo (`packages/apko`) and
+The melange.yaml pipeline clones the `master` branch of the apko package repo
+(`packages/apko`), bumps `chainguard.dev/apko` in go.mod to the version packaged
+there, copies that module to `apko-lib`, applies every patch and
 `go mod edit -replace`s it into the build. The build log records the commit used.
 
-The apko package usually tracks a newer apko than melange's go.mod, so a patch
-rebased there may stop applying here; the build fails if any patch does not.
+This is usually a newer apko than upstream melange pins, so an apko API change
+can break the melange build. `go/bump` is not used because `gobump` is not packaged.

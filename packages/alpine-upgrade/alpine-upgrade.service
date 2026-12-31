@@ -2,7 +2,13 @@
 Description=Upgrade Alpine packages and reboot if needed
 Wants=network-online.target
 After=network-online.target
+# Up to 5 attempts. The interval must cover them all but be under a day, as the
+# timer's own starts count too.
+StartLimitIntervalSec=6h
+StartLimitBurst=5
 
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/alpine-upgrade
+Restart=on-failure
+RestartSec=60

@@ -33,7 +33,7 @@ index b87b1658..63e9d3f3 100644
  
  		return resp, nil
 diff --git a/pkg/apk/apk/index.go b/pkg/apk/apk/index.go
-index 93b43d30..283cd979 100644
+index fde285a0..86a4ec4d 100644
 --- a/pkg/apk/apk/index.go
 +++ b/pkg/apk/apk/index.go
 @@ -140,10 +140,6 @@ func (i *indexCache) get(ctx context.Context, repoName, repoURL string, keys map

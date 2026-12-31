@@ -1,5 +1,5 @@
 diff --git a/pkg/build/build_implementation.go b/pkg/build/build_implementation.go
-index 60f88df1..bfd2260a 100644
+index 25a39186..b9eebf47 100644
 --- a/pkg/build/build_implementation.go
 +++ b/pkg/build/build_implementation.go
 @@ -21,7 +21,6 @@ import (
@@ -21,7 +21,7 @@ index 60f88df1..bfd2260a 100644
  	if err := mutatePaths(bc.fs, &bc.o, &bc.ic); err != nil {
  		return nil, fmt.Errorf("failed to mutate paths: %w", err)
  	}
-@@ -492,24 +487,6 @@ func ldsoLibDirs(fsys apkfs.FullFS, confDirs []string) []string {
+@@ -492,28 +487,6 @@ func ldsoLibDirs(fsys apkfs.FullFS, confDirs []string) []string {
  	return libdirs
  }
  
@@ -31,7 +31,11 @@ index 60f88df1..bfd2260a 100644
 -	if err != nil {
 -		return fmt.Errorf("creating /etc/apko.json: %w", err)
 -	}
--	if err := json.NewEncoder(f).Encode(bc.ic); err != nil {
+-	// The VCS URL names a commit. Leave it out, so that a new commit alone
+-	// doesn't change the layer.
+-	ic := bc.ic
+-	ic.VCSUrl = ""
+-	if err := json.NewEncoder(f).Encode(ic); err != nil {
 -		return fmt.Errorf("encoding image config: %w", err)
 -	}
 -	if err := f.Close(); err != nil {

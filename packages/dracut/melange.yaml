@@ -1,7 +1,7 @@
 package:
   name: dracut
   version: 113
-  epoch: 15
+  epoch: 16
   description: Generic initramfs generator built without the eudev dependency chain
   target-architecture:
     - x86_64
@@ -32,7 +32,7 @@ environment:
       - bash=5.3.9-r2
       - coreutils=9.11-r3
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - make=4.4.1-r4
 
 pipeline:

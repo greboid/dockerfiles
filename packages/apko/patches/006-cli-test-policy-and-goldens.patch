@@ -1,31 +1,31 @@
 diff --git a/internal/cli/build_test.go b/internal/cli/build_test.go
-index f3305569..17580771 100644
+index 85f39320..f5498af0 100644
 --- a/internal/cli/build_test.go
 +++ b/internal/cli/build_test.go
-@@ -15,14 +15,22 @@
- package cli_test
- 
+@@ -17,17 +17,21 @@ package cli_test
  import (
-+	"archive/tar"
+ 	"archive/tar"
  	"bytes"
 +	"compress/gzip"
 +	"context"
  	"encoding/json"
 +	"fmt"
-+	"io"
+ 	"io"
  	"os"
  	"path/filepath"
+ 	"slices"
 +	"strings"
  	"testing"
  
  	"github.com/google/go-cmp/cmp"
-+	v1 "github.com/google/go-containerregistry/pkg/v1"
+ 	v1 "github.com/google/go-containerregistry/pkg/v1"
  	"github.com/google/go-containerregistry/pkg/v1/layout"
+-	"github.com/google/go-containerregistry/pkg/v1/mutate"
 +	types1 "github.com/google/go-containerregistry/pkg/v1/types"
  	"github.com/google/go-containerregistry/pkg/v1/validate"
  	"github.com/stretchr/testify/require"
  
-@@ -63,21 +71,15 @@ func TestBuild(t *testing.T) {
+@@ -68,21 +72,15 @@ func TestBuild(t *testing.T) {
  	root, err := layout.ImageIndexFromPath(tmp)
  	require.NoError(t, err)
  
@@ -53,7 +53,7 @@ index f3305569..17580771 100644
  
  	// Check that the sbomPath is not empty.
  	sboms, err := os.ReadDir(goldenSboms)
-@@ -94,6 +96,13 @@ func TestBuild(t *testing.T) {
+@@ -99,6 +97,13 @@ func TestBuild(t *testing.T) {
  		got, err := os.ReadFile(sbom)
  		require.NoError(t, err)
  
@@ -67,7 +67,7 @@ index f3305569..17580771 100644
  		if bytes.Equal(want, got) {
  			continue
  		}
-@@ -117,15 +126,12 @@ func TestBuild(t *testing.T) {
+@@ -122,15 +127,12 @@ func TestBuild(t *testing.T) {
  func TestBuildWithBase(t *testing.T) {
  	unsetSourceDateEpoch(t)
  
@@ -83,7 +83,7 @@ index f3305569..17580771 100644
  	config := filepath.Join("testdata", "image_on_top.apko.yaml")
  	lockfile := filepath.Join("testdata", "image_on_top.apko.lock.json")
  
-@@ -142,19 +148,106 @@ func TestBuildWithBase(t *testing.T) {
+@@ -147,21 +149,108 @@ func TestBuildWithBase(t *testing.T) {
  	root, err := layout.ImageIndexFromPath(tmp)
  	require.NoError(t, err)
  
@@ -200,6 +200,45 @@ index f3305569..17580771 100644
 +		}
 +	}
  }
+ 
+ func TestBuildKeepsVCSUrl(t *testing.T) {
+@@ -194,12 +283,6 @@ vcs-url: https://github.com/example/images.git@0123abc
+ 		require.NoError(t, err)
+ 		require.Equal(t, "https://github.com/example/images.git", manifest.Annotations["org.opencontainers.image.source"])
+ 		require.Equal(t, "0123abc", manifest.Annotations["org.opencontainers.image.revision"])
+-
+-		config := readImageFile(t, img, "etc/apko.json")
+-		require.Contains(t, string(config), "replayout")
+-		var fields map[string]any
+-		require.NoError(t, json.Unmarshal(config, &fields))
+-		require.NotContains(t, fields, "vcs-url")
+ 	}
+ 
+ 	for _, sbom := range []string{"sbom-x86_64.spdx.json", "sbom-aarch64.spdx.json"} {
+@@ -214,23 +297,6 @@ vcs-url: https://github.com/example/images.git@0123abc
+ 	}
+ }
+ 
+-func readImageFile(t *testing.T, img v1.Image, path string) []byte {
+-	t.Helper()
+-
+-	rc := mutate.Extract(img)
+-	defer rc.Close()
+-	tr := tar.NewReader(rc)
+-	for {
+-		hdr, err := tr.Next()
+-		require.NoError(t, err, "finding %s", path)
+-		if hdr.Name == path {
+-			content, err := io.ReadAll(tr)
+-			require.NoError(t, err)
+-			return content
+-		}
+-	}
+-}
+-
+ // The commit in vcs-url reaches the annotations and SBOMs, but not the layers:
+ // a new commit alone must not change what is installed.
+ func TestBuildVCSUrlKeepsLayers(t *testing.T) {
 diff --git a/internal/cli/publish_test.go b/internal/cli/publish_test.go
 index 276cea4c..887c25b3 100644
 --- a/internal/cli/publish_test.go

@@ -1,6 +1,6 @@
 package:
   name: alpine-upgrade
-  version: 1.1.0
+  version: 1.2.0
   epoch: 0
   description: Daily unattended apk upgrade for plain Alpine hosts running systemd, restarting drover and rebooting if needed
   target-architecture:
@@ -62,6 +62,7 @@ test:
       runs: |
         test "$(readlink /etc/systemd/system/timers.target.wants/alpine-upgrade.timer)" = /usr/lib/systemd/system/alpine-upgrade.timer
         grep -qx 'ExecStart=/usr/bin/alpine-upgrade' /usr/lib/systemd/system/alpine-upgrade.service
+        grep -qx 'Restart=on-failure' /usr/lib/systemd/system/alpine-upgrade.service
         grep -qx 'OnCalendar=\*-\*-\* 03:30:00 Europe/London' /usr/lib/systemd/system/alpine-upgrade.timer
         test -f /usr/share/zoneinfo/Europe/London
     - name: Restarts drover after any apk transaction

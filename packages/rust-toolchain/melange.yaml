@@ -1,7 +1,7 @@
 package:
   name: rust-toolchain
   version: 1.98.1
-  epoch: 17
+  epoch: 18
   description: Rust 1.98.1 minimal musl toolchain (cargo, rustc, rust-std)
   target-architecture:
     - x86_64
@@ -13,7 +13,7 @@ package:
     runtime:
       - ca-certificates-bundle
       - gcc=15.2.0-r9
-      - musl-dev=1.2.6-r7
+      - musl-dev=1.2.6-r9
       - libgcc=15.2.0-r9
 
 environment:
