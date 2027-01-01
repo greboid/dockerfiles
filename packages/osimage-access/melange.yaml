@@ -1,7 +1,7 @@
 package:
   name: osimage-access
   version: 1.0.0
-  epoch: 6
+  epoch: 7
   description: osimage login and privilege config (doas policy, PAM, authorized keys, shell profile), live-updatable
   target-architecture:
     - x86_64

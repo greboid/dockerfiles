@@ -1,7 +1,7 @@
 package:
   name: pam-rssh
-  version: 1.2.1
-  epoch: 14
+  version: 1.2.4_rc1
+  epoch: 0
   description: PAM module for authentication via a forwarded ssh-agent
   target-architecture:
     - x86_64
@@ -35,13 +35,14 @@ environment:
       - pkgconf=3.0.11-r0
       - openssl-dev=3.5.10-r0
       - linux-pam-dev=1.7.3-r0
+      - clang23-libclang=23.1.6-r0
 
 pipeline:
   - uses: git-checkout
     with:
       repository: https://github.com/z4yx/pam_rssh
-      tag: v${{package.version}}
-      expected-commit: e8dd046c423f85df266c23bcc3d7033bfee81255
+      tag: v1.2.4-rc1
+      expected-commit: af637728a8488eeb79443d357fb88c909166f189
       recurse-submodules: true
   - runs: |
       test -f dep/ssh-agent.rs/Cargo.toml

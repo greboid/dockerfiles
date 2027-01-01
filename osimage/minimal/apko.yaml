@@ -34,7 +34,7 @@ contents:
     - osimage-firewall=1.0.0-r0@packages
     - osimage-host-config=1.0.0-r1@packages
     - osimage-boot=1.0.0-r9@packages
-    - osimage-access=1.0.0-r6@packages
+    - osimage-access=1.0.0-r7@packages
     - e2fsprogs=1.47.4-r0
     - agetty=2.42.4-r3
     - util-linux-misc=2.42.4-r3
@@ -54,7 +54,7 @@ contents:
     - containerd-systemd=2.4.4-r0
     - docker-cli-compose=5.8.1-r17@packages
     - doas-pam=6.8.2-r13@packages
-    - pam-rssh=1.2.1-r14@packages
+    - pam-rssh=1.2.4_rc1-r0@packages
     - doas-sudo-shim=0.2.0-r0
     - nftables=1.1.7-r1
     - git=2.56.1-r0

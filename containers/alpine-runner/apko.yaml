@@ -34,7 +34,7 @@ contents:
     - time=1.10-r0
     - bubblewrap=0.13.1-r1
     - bash=5.3.9-r2
-    - apko=1.5.28-r0@packages
+    - apko=1.5.32-r0@packages
     - melange=0.67.0-r2
     - apko-publish=0.3.0-r1
     - melange-build=0.4.0-r1
