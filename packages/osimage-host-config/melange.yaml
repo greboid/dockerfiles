@@ -1,8 +1,8 @@
 package:
   name: osimage-host-config
   version: 1.0.0
-  epoch: 1
-  description: Host settings shared by osimage images and plain Alpine hosts (DHCP, forwarding, journald, resolved, watchdog, panic)
+  epoch: 2
+  description: Host settings shared by osimage images and plain Alpine hosts (unit enablement, DHCP, UDP GRO, forwarding, journald, resolved, watchdog, panic)
   target-architecture:
     - x86_64
     - aarch64
@@ -11,7 +11,7 @@ package:
         - "*"
       license: MIT
   dependencies:
-    # Shipped these files up to osimage-config 2.0.0-r13 and osimage-boot 1.0.0-r7
+    # Shipped these files up to osimage-config 2.0.0-r14 and osimage-boot 1.0.0-r7
     replaces:
       - osimage-config
       - osimage-boot
@@ -36,6 +36,53 @@ pipeline:
     runs: |
       cp -a tree/. "${{targets.destdir}}/"
 
+  - name: Bake the systemd enablement symlinks
+    runs: |
+      d="${{targets.destdir}}/etc/systemd/system"
+      mkdir -p "$d/getty.target.wants"
+      mkdir -p "$d/local-fs.target.wants"
+      mkdir -p "$d/multi-user.target.wants"
+      mkdir -p "$d/network-online.target.wants"
+      mkdir -p "$d/sockets.target.wants"
+      mkdir -p "$d/sysinit.target.wants"
+      mkdir -p "$d/systemd-journald.service.wants"
+      ln -s /usr/lib/systemd/system/getty@.service "$d/autovt@.service"
+      ln -s /usr/lib/systemd/system/tmp.mount "$d/local-fs.target.wants/tmp.mount"
+      ln -s /usr/lib/systemd/system/systemd-networkd.service "$d/dbus-org.freedesktop.network1.service"
+      ln -s /usr/lib/systemd/system/systemd-resolved.service "$d/dbus-org.freedesktop.resolve1.service"
+      ln -s /usr/lib/systemd/system/systemd-timesyncd.service "$d/dbus-org.freedesktop.timesync1.service"
+      ln -s /usr/lib/systemd/system/systemd-logind.service "$d/dbus-org.freedesktop.login1.service"
+      ln -s /usr/lib/systemd/system/systemd-logind.service "$d/multi-user.target.wants/systemd-logind.service"
+      ln -s /usr/lib/systemd/system/systemd-hostnamed.service "$d/dbus-org.freedesktop.hostname1.service"
+      ln -s /usr/lib/systemd/system/systemd-timedated.service "$d/dbus-org.freedesktop.timedate1.service"
+      ln -s /usr/lib/systemd/system/getty@.service "$d/getty.target.wants/getty@tty1.service"
+      ln -s /usr/lib/systemd/system/remote-fs.target "$d/multi-user.target.wants/remote-fs.target"
+      ln -s /usr/lib/systemd/system/systemd-networkd.service "$d/multi-user.target.wants/systemd-networkd.service"
+      ln -s /usr/lib/systemd/system/systemd-networkd-wait-online.service "$d/network-online.target.wants/systemd-networkd-wait-online.service"
+      ln -s /usr/lib/systemd/system/systemd-factory-reset.socket "$d/sockets.target.wants/systemd-factory-reset.socket"
+      ln -s /usr/lib/systemd/system/systemd-journalctl-metrics.socket "$d/sockets.target.wants/systemd-journalctl-metrics.socket"
+      ln -s /usr/lib/systemd/system/systemd-journald-audit.socket "$d/sockets.target.wants/systemd-journald-audit.socket"
+      ln -s /usr/lib/systemd/system/systemd-mountfsd.socket "$d/sockets.target.wants/systemd-mountfsd.socket"
+      ln -s /usr/lib/systemd/system/systemd-networkd-resolve-hook.socket "$d/sockets.target.wants/systemd-networkd-resolve-hook.socket"
+      ln -s /usr/lib/systemd/system/systemd-networkd-varlink-metrics.socket "$d/sockets.target.wants/systemd-networkd-varlink-metrics.socket"
+      ln -s /usr/lib/systemd/system/systemd-networkd-varlink.socket "$d/sockets.target.wants/systemd-networkd-varlink.socket"
+      ln -s /usr/lib/systemd/system/systemd-networkd.socket "$d/sockets.target.wants/systemd-networkd.socket"
+      ln -s /usr/lib/systemd/system/systemd-nsresourced.socket "$d/sockets.target.wants/systemd-nsresourced.socket"
+      ln -s /usr/lib/systemd/system/systemd-report-basic.socket "$d/sockets.target.wants/systemd-report-basic.socket"
+      ln -s /usr/lib/systemd/system/systemd-report-cgroup.socket "$d/sockets.target.wants/systemd-report-cgroup.socket"
+      ln -s /usr/lib/systemd/system/systemd-report-files.socket "$d/sockets.target.wants/systemd-report-files.socket"
+      ln -s /usr/lib/systemd/system/systemd-report-sign-tsm.socket "$d/sockets.target.wants/systemd-report-sign-tsm.socket"
+      ln -s /usr/lib/systemd/system/systemd-report.socket "$d/sockets.target.wants/systemd-report.socket"
+      ln -s /usr/lib/systemd/system/systemd-resolved-monitor.socket "$d/sockets.target.wants/systemd-resolved-monitor.socket"
+      ln -s /usr/lib/systemd/system/systemd-resolved-varlink.socket "$d/sockets.target.wants/systemd-resolved-varlink.socket"
+      ln -s /usr/lib/systemd/system/systemd-storage-block.socket "$d/sockets.target.wants/systemd-storage-block.socket"
+      ln -s /usr/lib/systemd/system/systemd-storage-fs.socket "$d/sockets.target.wants/systemd-storage-fs.socket"
+      ln -s /usr/lib/systemd/system/systemd-network-generator.service "$d/sysinit.target.wants/systemd-network-generator.service"
+      ln -s /usr/lib/systemd/system/systemd-resolved.service "$d/sysinit.target.wants/systemd-resolved.service"
+      ln -s /usr/lib/systemd/system/systemd-timesyncd.service "$d/sysinit.target.wants/systemd-timesyncd.service"
+      ln -s /usr/lib/systemd/system/systemd-udev-load-credentials.service "$d/sysinit.target.wants/systemd-udev-load-credentials.service"
+      ln -s /usr/lib/systemd/system/systemd-journald-audit.socket "$d/systemd-journald.service.wants/systemd-journald-audit.socket"
+
 test:
   environment:
     contents:
@@ -49,6 +96,7 @@ test:
       packages:
         - os-release
         - busybox
+        - systemd
   pipeline:
     - name: Settings are in place
       runs: |
@@ -64,6 +112,16 @@ test:
         grep -qx 'net.ipv6.conf.all.forwarding = 1' /usr/lib/sysctl.d/00-0-osimage-forwarding.conf
         grep -qx 'DHCP=yes' /usr/lib/systemd/network/80-dhcp.network
         grep -qx 'IPv6AcceptRA=yes' /usr/lib/systemd/network/80-dhcp.network
+        grep -qx 'GenericReceiveOffloadUDPForwarding=yes' /usr/lib/systemd/network/20-osimage-ethernet.link
+        grep -qx 'GenericReceiveOffloadList=no' /usr/lib/systemd/network/20-osimage-ethernet.link
+    - name: Enabled units exist
+      runs: |
+        cd /etc/systemd/system
+        test -L multi-user.target.wants/systemd-networkd.service
+        for l in *.service *.wants/*; do
+          case $(readlink "$l") in /usr/lib/systemd/system/*) ;; *) echo "bad link: $l" >&2; exit 1 ;; esac
+          test -e "$l" || { echo "no such unit: $l" >&2; exit 1; }
+        done
 
 update:
   enabled: false

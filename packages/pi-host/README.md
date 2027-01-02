@@ -12,7 +12,7 @@ the listed paths with the packaged config, without leaving `.apk-new` files.
 
 Install Alpine 3.25 (aarch64) to disk with `setup-alpine`. Set the hostname and
 a root password, and do not create a user: the package creates `greboid` with
-UID 1001. Then run everything below as root on the console.
+UID 1000. Then run everything below as root on the console.
 
 Join the tailnet, as the package repository is only reachable from there:
 

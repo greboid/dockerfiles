@@ -1,6 +1,6 @@
 package:
   name: pi-host
-  version: 1.1.0
+  version: 1.5.0
   epoch: 0
   description: Packages and configuration of the Raspberry Pi host, which runs plain Alpine
   target-architecture:
@@ -10,6 +10,9 @@ package:
         - "*"
       license: MIT
   dependencies:
+    # Ships /etc/motd
+    replaces:
+      - alpine-baselayout
     # Unpinned: alpine-upgrade keeps them current
     runtime:
       - alpine-baselayout
@@ -19,7 +22,6 @@ package:
       - busybox
       - busybox-binsh
       - ca-certificates
-      - linux-pam-systemd
       - musl-utils
       - osimage-dbus
       - shadow
@@ -29,10 +31,12 @@ package:
       - linux-rpi
       - mkinitfs
       - raspberrypi-bootloader
+      - raspberrypi-eeprom-pi5
       - raspberrypi-utils
       # Shared with the osimage images
       - "!doas"
       - doas-pam
+      - doas-sudo-shim
       - docker
       - docker-cli-compose
       - docker-config
@@ -40,34 +44,22 @@ package:
       - nftables
       - osimage-access
       - osimage-firewall
-      - osimage-host-config>=1.0.0-r1
+      - osimage-host-config>=1.0.0-r2
       - pam-rssh
       - restic-bin
       - runcage
       - tailscale
       - vector-config-journald
       # Plain Alpine only
-      - alpine-upgrade
+      # Has the upgrade command since 1.3.0
+      - alpine-upgrade>=1.3.0-r0
       - doas-apk
       # Tools
-      - age
-      - bash
-      - bash-completion
-      - curl
       - dosfstools
       - e2fsprogs
-      - e2fsprogs-extra
-      - ethtool
       - git
-      - iproute2
-      - lm-sensors
       - lsblk
       - nano
-      - openssh-client-default
-      - rsync
-      - sfdisk
-      - tar
-      - usbutils
       - zstd
   # systemd-sysusers.service only runs when /usr is newer than /etc/.updated
   scriptlets:
@@ -76,13 +68,13 @@ package:
       # docker's own script allocates any free ID
       gid=$(getent group docker | cut -d: -f3)
       if [ -n "$gid" ] && [ "$gid" != 990 ]; then groupmod -g 990 docker; fi
-      systemd-sysusers pi-host.conf
-      # Not preset-all, which also enables nftables.service and vector.service
-      systemctl enable systemd-networkd systemd-resolved systemd-timesyncd getty@tty1 docker
+      systemd-sysusers 00-pi-host.conf
+      # Alpine's docker package does not enable itself
+      systemctl enable docker
       /usr/libexec/pi-host/configure-boot
     post-upgrade: |
       #!/bin/sh
-      systemd-sysusers pi-host.conf
+      systemd-sysusers 00-pi-host.conf
 
 environment:
   contents:
@@ -119,10 +111,17 @@ test:
     - name: Accounts are created with the IDs the stacks use
       runs: |
         mkdir /tmp/root /tmp/root/etc
-        cp /etc/group /etc/passwd /tmp/root/etc/
-        systemd-sysusers --root=/tmp/root --replace=/usr/lib/sysusers.d/pi-host.conf - < /usr/lib/sysusers.d/pi-host.conf
-        grep -q '^greboid:x:1001:1001:' /tmp/root/etc/passwd
+        # melange's build user has ID 1000
+        for f in group passwd; do grep -v '^build:' /etc/$f > /tmp/root/etc/$f; done
+        systemd-sysusers --root=/tmp/root --replace=/usr/lib/sysusers.d/00-pi-host.conf - < /usr/lib/sysusers.d/00-pi-host.conf
+        grep -q '^greboid:x:1000:1000:.*:/bin/sh$' /tmp/root/etc/passwd
         grep -q '^zigbee:x:986:' /tmp/root/etc/group
+        for u in messagebus:994 systemd-network:993 systemd-resolve:992 systemd-timesync:991 vector-journald:984; do
+          grep -q "^${u%:*}:x:${u#*:}:${u#*:}:" /tmp/root/etc/passwd
+        done
+        for g in docker:990 systemd-journal:989 empower:988 clock:987 sgx:985; do
+          grep -q "^${g%:*}:x:${g#*:}:" /tmp/root/etc/group
+        done
         grep -q '^systemd-journal:.*greboid' /tmp/root/etc/group
     - name: Network and udev files are valid
       runs: |
@@ -156,6 +155,8 @@ test:
       runs: |
         test -f /usr/lib/systemd/system/docker.service.wants/pi-host-runcage-key.service
         test -x /usr/bin/runcage
+    - name: The login message replaces Alpine's
+      runs: grep -q '^pi-host:' /etc/motd
     - name: No SSH server is pulled in
       runs: test ! -e /usr/sbin/sshd
 

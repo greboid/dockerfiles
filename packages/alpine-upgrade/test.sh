@@ -30,6 +30,9 @@ esac
 case "$*" in *restart*) exit "$(cat "$T/restartrc")" ;; esac
 STUB
 printf '#!/bin/sh\necho 1-rpi\n' > "$t/bin/uname"
+printf '#!/bin/sh\ncat "$T/uid"\n' > "$t/bin/id"
+printf '#!/bin/sh\necho "doas $*"\n' > "$t/bin/doas"
+echo 0 > "$t/uid"
 chmod +x "$t"/bin/*
 
 echo '{"units":["cfg.service"]}' > /usr/share/osimage-upgrade/live/cfg.json
@@ -131,3 +134,7 @@ restarts 'post-commit does not wait' '--no-block restart drover-plugin.service -
 echo 1 > "$t/restartrc"
 "$hook" post-commit || { echo 'FAIL: hook failure reached apk'; exit 1; }
 echo 'ok: hook failure does not reach apk'
+
+echo 1000 > "$t/uid"
+[ "$(upgrade)" = 'doas /usr/bin/upgrade' ] || { echo 'FAIL: upgrade does not use doas'; exit 1; }
+echo 'ok: upgrade uses doas for other users'

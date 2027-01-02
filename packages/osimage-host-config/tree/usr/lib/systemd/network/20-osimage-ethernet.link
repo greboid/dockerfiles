@@ -1,9 +1,12 @@
+# Physical interfaces, by any name as the initramfs may have renamed them
 [Match]
-OriginalName=eth*
+Type=ether
+Kind=!*
 
 [Link]
 NamePolicy=keep kernel database onboard slot path
 AlternativeNamesPolicy=database onboard slot path mac
 MACAddressPolicy=persistent
+# Improves Tailscale's forwarding throughput
 GenericReceiveOffloadUDPForwarding=yes
 GenericReceiveOffloadList=no

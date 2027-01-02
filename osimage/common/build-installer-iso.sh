@@ -59,6 +59,7 @@ set -- \
 if [ -n "${SECUREBOOT_PRIVATE_KEY:-}" ] && [ -n "${SECUREBOOT_CERTIFICATE:-}" ]; then
     set -- "$@" \
       --signtool systemd-sbsign \
+      --sign-kernel \
       --secureboot-private-key "$SECUREBOOT_PRIVATE_KEY" \
       --secureboot-certificate "$SECUREBOOT_CERTIFICATE"
 else

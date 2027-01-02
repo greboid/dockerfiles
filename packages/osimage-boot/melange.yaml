@@ -1,7 +1,7 @@
 package:
   name: osimage-boot
   version: 1.0.0
-  epoch: 9
+  epoch: 11
   description: osimage boot configuration (kargs, boot counting, failed-boot rollback)
   target-architecture:
     - x86_64
@@ -52,8 +52,9 @@ pipeline:
       if grep -q 'ttyS0' "$d/usr/lib/bootc/kargs.d/10-console.toml"; then exit 1; fi
       grep -q 'root=gpt-auto' "$d/usr/lib/bootc/kargs.d/20-root.toml"
       grep -q '"panic=10"' "$d/usr/lib/bootc/kargs.d/30-panic.toml"
+      grep -q '"lockdown=integrity"' "$d/usr/lib/bootc/kargs.d/40-lockdown.toml"
       grep -qx 'L /run/credstore.encrypted/age-key - - - - /var/lib/osimage/etc/credstore.encrypted/age-key' "$d/usr/lib/tmpfiles.d/osimage-boot.conf"
-      for f in osimage-bless osimage-boot-count osimage-rollback-failed-boot; do test -x "$d/usr/libexec/$f"; done
+      for f in osimage-bless osimage-boot-count osimage-boot-update osimage-rollback-failed-boot; do test -x "$d/usr/libexec/$f"; done
 
 test:
   environment:

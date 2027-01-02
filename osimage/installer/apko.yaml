@@ -30,7 +30,7 @@ contents:
     - osimage-kernel=7.3.11-r3
     - osimage-kernel-initramfs=7.3.11-r3
     - linux-firmware-none=20261124-r0
-    - osimage-config=2.0.0-r14
+    - osimage-config=2.0.0-r16
     - osimage-installer=1.0.0-r21
     - osimage-install=0.3.3-r15
     - systemd-repart=263-r1

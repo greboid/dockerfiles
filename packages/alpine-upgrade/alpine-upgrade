@@ -3,6 +3,9 @@
 # running is out of date.
 set -eu
 
+# osimage-access lets wheel run this path without authentication.
+[ "$(id -u)" -eq 0 ] || exec doas /usr/bin/upgrade "$@"
+
 marker=/run/alpine-upgrade/reboot-required
 live=/usr/share/osimage-upgrade/live
 # Takes effect only when Docker restarts.

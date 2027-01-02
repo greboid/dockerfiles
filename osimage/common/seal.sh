@@ -77,9 +77,21 @@ layer_dirs="boot boot/EFI boot/EFI/Linux"
 for d in run tmp; do
     if [ -d "$tree/$d" ]; then layer_dirs="$d $layer_dirs"; fi
 done
+sdboot=usr/lib/systemd/boot/efi/systemd-bootx64.efi
+signed=
+if [ -n "${SECUREBOOT_PRIVATE_KEY:-}" ] && [ -n "${SECUREBOOT_CERTIFICATE:-}" ]; then
+    echo '== seal: signing systemd-boot'
+    # bootctl installs the .signed file in preference to the original.
+    signed="$sdboot.signed"
+    SOURCE_DATE_EPOCH=0 /usr/lib/systemd/systemd-sbsign sign \
+        --private-key "$SECUREBOOT_PRIVATE_KEY" --certificate "$SECUREBOOT_CERTIFICATE" \
+        --output "$tree/$signed" "$tree/$sdboot"
+    chmod 0644 "$tree/$signed"
+    layer_dirs="$layer_dirs $(dirname "$sdboot")"
+fi
 pin_mtimes() {
     touch -h -d @0 "$tree"
-    for p in $layer_dirs "$@"; do touch -h -d @0 "$tree/$p"; done
+    for p in $layer_dirs $signed "$@"; do touch -h -d @0 "$tree/$p"; done
 }
 pin_mtimes
 
@@ -97,6 +109,7 @@ if [ -n "${SECUREBOOT_PRIVATE_KEY:-}" ] && [ -n "${SECUREBOOT_CERTIFICATE:-}" ];
     echo '== seal: signing (systemd-sbsign)'
     set -- "$@" \
         --signtool systemd-sbsign \
+        --sign-kernel \
         --secureboot-private-key "$SECUREBOOT_PRIVATE_KEY" \
         --secureboot-certificate "$SECUREBOOT_CERTIFICATE"
 else
@@ -104,7 +117,8 @@ else
 fi
 
 echo "== seal: bootc container ukify"
-bootc container ukify \
+# Fixes the signing time, which would otherwise make signed UKIs unreproducible.
+SOURCE_DATE_EPOCH=0 bootc container ukify \
     --rootfs "$tree" \
     --write-dumpfile-to "$work/out/$kver.dump" \
     -- "$@"
@@ -115,7 +129,7 @@ efi="boot/EFI/Linux/$kver.efi"
 cp "$work/out/$kver.efi" "$tree/$efi"
 pin_mtimes "$efi"
 # shellcheck disable=SC2086
-(cd "$tree" && tar -c --format=gnu --numeric-owner --no-recursion -f "$work/uki-layer.tar" $layer_dirs "$efi")
+(cd "$tree" && tar -c --format=gnu --numeric-owner --no-recursion -f "$work/uki-layer.tar" $layer_dirs $signed "$efi")
 whiteouts=$(cd "$work/whiteouts" && find . -type f | sed 's|^\./||' | sort)
 if [ -n "$whiteouts" ]; then
     (cd "$work/whiteouts" && echo "$whiteouts" | while IFS= read -r w; do touch -d @0 "$w"; done &&

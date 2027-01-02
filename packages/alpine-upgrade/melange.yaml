@@ -1,6 +1,6 @@
 package:
   name: alpine-upgrade
-  version: 1.2.0
+  version: 1.3.0
   epoch: 0
   description: Daily unattended apk upgrade for plain Alpine hosts running systemd, restarting drover and rebooting if needed
   target-architecture:
@@ -13,6 +13,7 @@ package:
     runtime:
       - apk-tools
       - busybox
+      - cmd:doas
       - systemd
       # The timer uses Europe/London
       - tzdata
@@ -35,6 +36,7 @@ pipeline:
     runs: |
       d="${{targets.destdir}}"
       install -Dm 0755 alpine-upgrade "$d/usr/bin/alpine-upgrade"
+      ln -s alpine-upgrade "$d/usr/bin/upgrade"
       install -Dm 0755 restart-drover "$d/usr/libexec/alpine-upgrade/restart-drover"
       mkdir -p "$d/etc/apk/commit_hooks.d"
       ln -s /usr/libexec/alpine-upgrade/restart-drover "$d/etc/apk/commit_hooks.d/restart-drover"

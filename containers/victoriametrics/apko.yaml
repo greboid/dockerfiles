@@ -14,7 +14,7 @@ contents:
     - ca-certificates-bundle=20261020-r15@packages
     - tzdata=2026f-r0
     - os-release=3.25.1-r0
-    - victoriametrics=1.159.0-r1
+    - victoriametrics=1.159.0-r2
 
 accounts:
   run-as: 65532:65532
@@ -31,6 +31,12 @@ accounts:
 
 paths:
   - path: /data
+    type: directory
+    permissions: 0o755
+    uid: 65532
+    gid: 65532
+    recursive: true
+  - path: /backup
     type: directory
     permissions: 0o755
     uid: 65532

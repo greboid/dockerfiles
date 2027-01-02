@@ -62,10 +62,10 @@ jobs:
           echo "$ORG_REPO" >> /etc/apk/repositories
           pkgs="apko bubblewrap skopeo crane tar"
           if [ "$SEAL_UKI" = "true" ]; then
-            pkgs="$pkgs ukify binutils bootc umoci jq"
+            pkgs="$pkgs ukify systemd binutils bootc umoci jq"
           fi
           if [ "$BUILD_ISO" = "true" ]; then
-            pkgs="$pkgs ukify systemd-repart dosfstools mtools squashfs-tools curl"
+            pkgs="$pkgs ukify systemd systemd-repart dosfstools mtools squashfs-tools curl"
           fi
           # /caches/apk is a persistent runner volume; build uncached when it is absent.
           if [ -d /caches/apk ]; then
@@ -78,11 +78,14 @@ jobs:
           fi
 
       - name: Build image
+        env:
+          # Only published images are signed, so PR builds never see the key.
+          SECUREBOOT_KEY: ${{ inputs.publish-ref != '' && secrets.SECUREBOOT_PRIVATE_KEY || '' }}
         run: |
           set -eu
           export APKO_EXTRA_REPO_ARGS="-k $ORG_KEY"
           if [ "$SEAL_UKI" = "true" ]; then
-            common/build-image.sh "$IMAGE_DEF" "$IMAGE_NAME"
+            common/with-secureboot-key.sh common/build-image.sh "$IMAGE_DEF" "$IMAGE_NAME"
           else
             common/build-installer-image.sh "$IMAGE_DEF" "$IMAGE_NAME"
           fi
@@ -97,9 +100,11 @@ jobs:
 
       - name: Build the installer ISO
         if: inputs.iso
+        env:
+          SECUREBOOT_KEY: ${{ inputs.publish-ref != '' && secrets.SECUREBOOT_PRIVATE_KEY || '' }}
         run: |
           set -eu
-          common/build-installer-iso.sh dist
+          common/with-secureboot-key.sh common/build-installer-iso.sh dist
           cd dist
           sha256sum installer.iso > installer.iso.sha256
 
@@ -113,18 +118,30 @@ jobs:
         if: inputs.publish-ref != ''
         env:
           PUBLISH_REF: ${{ inputs.publish-ref }}
+          IMAGE_SIGNING_KEY: ${{ secrets.IMAGE_SIGNING_KEY }}
         run: |
           set -eu
           version_tag="$(date -u +%Y.%m.%d)"
+          # Hosts reject unsigned images.
+          : "${IMAGE_SIGNING_KEY:?secret is not set}"
+          sign="$(mktemp -d)"
+          trap 'rm -rf "$sign"' EXIT
+          printf '%s\n' "$IMAGE_SIGNING_KEY" > "$sign/key"
+          # skopeo requires a passphrase; the key's is empty.
+          : > "$sign/passphrase"
+          mkdir "$sign/registries.d"
+          printf 'default-docker:\n  use-sigstore-attachments: true\n' > "$sign/registries.d/sign.yaml"
+          set -- --registries.d "$sign/registries.d" copy \
+            --sign-by-sigstore-private-key "$sign/key" --sign-passphrase-file "$sign/passphrase"
           # The sealed layout already holds compressed blobs; a docker-archive would be recompressed.
           if [ "$SEAL_UKI" = "true" ]; then
             src="oci:dist/${IMAGE_NAME}.oci:latest"
           else
             src="docker-archive:dist/${IMAGE_NAME}.tar"
           fi
-          skopeo copy --all --format oci \
+          skopeo "$@" --all --format oci \
             "$src" "docker://${PUBLISH_REF}:${version_tag}"
-          skopeo copy --all --format oci \
+          skopeo "$@" --all --format oci \
             "$src" "docker://${PUBLISH_REF}:latest"
           echo "published ${PUBLISH_REF}:${version_tag} (+ latest)"
 

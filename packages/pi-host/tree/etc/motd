@@ -1,0 +1,6 @@
+pi-host: Alpine + systemd
+
+/usr and /etc are writable; packages are upgraded daily.
+
+  upgrade:   upgrade
+

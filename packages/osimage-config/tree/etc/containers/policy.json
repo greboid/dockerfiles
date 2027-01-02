@@ -1,0 +1,14 @@
+{
+    "default": [{"type": "insecureAcceptAnything"}],
+    "transports": {
+        "docker": {
+            "git.mouse-lake.ts.net/osimage": [
+                {
+                    "type": "sigstoreSigned",
+                    "keyPaths": ["/usr/lib/osimage/image-signing.pub"],
+                    "signedIdentity": {"type": "matchRepository"}
+                }
+            ]
+        }
+    }
+}

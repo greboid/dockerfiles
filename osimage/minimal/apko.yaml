@@ -30,10 +30,10 @@ contents:
     - osimage-kernel=7.3.11-r3@packages
     - osimage-kernel-initramfs=7.3.11-r3@packages
     - linux-firmware-none=20261124-r0
-    - osimage-config=2.0.0-r14@packages
+    - osimage-config=2.0.0-r16@packages
     - osimage-firewall=1.0.0-r0@packages
-    - osimage-host-config=1.0.0-r1@packages
-    - osimage-boot=1.0.0-r9@packages
+    - osimage-host-config=1.0.0-r2@packages
+    - osimage-boot=1.0.0-r11@packages
     - osimage-access=1.0.0-r7@packages
     - e2fsprogs=1.47.4-r0
     - agetty=2.42.4-r3
@@ -64,7 +64,7 @@ contents:
     - tpm2-tss-rc=4.1.2-r0
     - tpm2-tss-tctildr=4.1.2-r0
     - tpm2-tss-tcti-device=4.1.2-r0
-    - drover=0.0.82-r1@packages
+    - drover=0.0.83-r0@packages
     - restic-bin=0.20.0-r0@packages
     - runcage=0.4.1-r13@packages
     - vector=0.62.0-r1

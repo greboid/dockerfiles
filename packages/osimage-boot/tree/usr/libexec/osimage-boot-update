@@ -1,0 +1,24 @@
+#!/bin/sh
+# Update systemd-boot on the booted ESP, which is not mounted where bootctl
+# looks. Always succeeds: a failed unit would roll the deployment back.
+
+MNT=/run/osimage-boot-update
+
+. /usr/libexec/osimage-boot-common
+
+esp=$(booted_esp_device)
+if [ -z "$esp" ]; then
+    echo "osimage-boot-update: cannot identify the booted ESP" >&2
+    exit 0
+fi
+
+mkdir -p "$MNT" || exit 0
+if mount_esp -o umask=0077 "$esp" "$MNT"; then
+    bootctl --variables=no --graceful --esp-path="$MNT" update ||
+        echo "osimage-boot-update: bootctl update failed" >&2
+    umount "$MNT"
+else
+    echo "osimage-boot-update: cannot mount the booted ESP $esp" >&2
+fi
+rmdir "$MNT" 2>/dev/null
+exit 0

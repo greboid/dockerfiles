@@ -1,6 +1,7 @@
 -etc/doas.d
 -etc/docker
 -etc/drover
+-etc/motd
 -etc/osimage
 -etc/pam.d/doas
 -etc/vector
